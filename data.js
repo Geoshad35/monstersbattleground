@@ -197,8 +197,8 @@ const HERO_DATA=[
        /* skill 2 do Blastoise completa (Aqua Ring + Liquidation) */
      ],
      ult:[
-       {id:'hydro_pump',name:'Hydro Pump',type:'water',dmg:'special',power:1.1,cd:5,mana:40,target:'enemy',sq:3,push:4,fx:'hydro_pump',
-        desc:'Dispara um jato de água poderoso num adversário visível a até 3 quadrados e o empurra 4 quadrados para longe do Blastoise, reposicionando-o. Recarga de 5 turnos.'}
+       {id:'hydro_pump',name:'Hydro Pump',type:'water',dmg:'special',power:1.1,cd:5,mana:40,target:'zone',zone:{shape:'beam',len:5,wid:2,from:3},push:4,fx:'hydro_pump',
+        desc:'Dispara um jato de água numa área de 5 quadrados de comprimento por 2 de largura, que começa a 3 quadrados do Blastoise, na direção que você escolher no mapa. Todos os adversários na área levam dano e são empurrados 4 quadrados para longe do Blastoise. Recarga de 5 turnos.'}
      ]
    }},
   {key:"charmander",name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,stats:[920,108,30,92,27,62],
@@ -230,7 +230,8 @@ const HERO_DATA=[
    {key:"bulbasaur",name:"Bulbasaur",size:"small",types:['grass', 'poison'],cls:"dps",role:"attacker",move:4,stats:[900,70,95,75,90,60],
    evo:[{name:"Ivysaur",at:6,size:"medium",types:["grass","poison"], stats:[1200,95,120,100,115,75]},
         {name:"Venusaur",at:12,size:"medium",types:["grass","poison"], stats:[1600,125,150,135,150,90]}],
-   passive:["Planta Gigante","Descrição da passiva."],
+   passive:["Life Seed","Quando o Venusaur derrota um herói adversário, uma semente cai dele e vai direto ao Venusaur, restaurando 25% da vida máxima e 25% da mana máxima."],
+   passiveKill:{name:'Life Seed',hpPct:25,spPct:25},
    skills:{
      s1:[
        {id:'magical_leaf',name:'Magical Leaf',type:'grass',dmg:'special',power:0.6,cd:1,mana:12,target:'enemy',sq:4,fx:'magical_leaf',
@@ -246,6 +247,10 @@ const HERO_DATA=[
        {id:'seed_bomb',name:'Seed Bomb',type:'grass',power:0.8,cd:2,mana:25,target:'enemy',sq:4,fx:'seed_bomb',
         ricochet:{pct:30,sq:2},
         desc:'Bomba de sementes (físico) atirada num adversário a até 4 quadrados. O alvo recebe o dano total e os adversários a até 2 quadrados dele recebem 30% do dano causado, por ricochete. Recarga de 2 turnos.'}
+     ],
+     ult:[
+       {id:'solar_beam',name:'Solar Beam',type:'grass',dmg:'special',power:1.2,cd:5,mana:40,target:'zone',sq:3,zone:{shape:'beam',len:6,wid:3,from:1},recharge:{def:30,spdef:30},selfBuff:{def:{pct:30,turns:1},spdef:{pct:30,turns:1}},fx:'solar_beam',
+        desc:'Libera um poderoso raio solar numa área de 6 quadrados à frente por 3 de largura (a linha do tiro e 1 quadrado de cada lado), na direção que você escolher no mapa. Todos os adversários na área levam dano massivo. Depois do disparo o Venusaur precisa recarregar: no turno seguinte não pode se mover nem atacar, mas ganha +30% de Def e Sp.Def. Recarga de 5 turnos.'}
      ]
    }},
   {key:"riolu",name:"Riolu",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:5,stats:[1080,50,52,43,47,64],
@@ -322,6 +327,7 @@ const ITEMS=[
 {id:'everstone',name:'Everstone',cat:'power',craft:true,price:420,sell:210,ab:'Vc',col:'#3f9a5a',use:false,stats:{flat:{hp:60},pct:{spdef:8}},desc:'+60 de HP e +8% de Sp.Def.'},
 {id:'eject_button',name:'Eject Button',cat:'power',craft:true,price:380,sell:190,ab:'Eb',col:'#d9534f',use:true,cd:2,stats:{},desc:'Usável a cada 2 turnos: antes de se mover, o Pokémon anda até 2 quadrados para qualquer lado permitido (ainda na Action Phase, na hora). Depois você planeja o movimento normal a partir do novo quadrado.'},
 {id:'amulet_coin',name:'Amulet Coin',cat:'power',craft:true,price:380,sell:190,ab:'Ac',col:'#e0b84a',use:true,cd:4,gold:100,stats:{},desc:'Na Action Phase, sacrifica na hora UM monstro do quadrado onde o Pokémon está e o converte em 100 de gold (o monstro não dropa itens). Recarga de 4 turnos.'},
+{id:'assault_vest',name:'Assault Vest',cat:'power',craft:true,price:450,sell:225,ab:'Av',col:'#7a8fa8',use:false,stats:{flat:{hp:150},pct:{def:30,spdef:30}},desc:'Colete de armadura: +150 de HP e +30% de Def e Sp.Def.'},
 /* >>> NOVOS ITENS: coloque uma vírgula depois da chave acima e cole o novo item aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
 ];
 /* ===== DROPS, RECEITAS E BAG =====
@@ -340,6 +346,7 @@ const RECIPES=[
 {id:'everstone',name:'Everstone',price:50,ab:'Rc',col:'#3f9a5a',result:'everstone',needs:{grass_gem:4,miracle_seed:1}},
 {id:'eject_button',name:'Eject Button',price:50,ab:'Eb',col:'#d9534f',result:'eject_button',needs:{sharp_beak:3,animal_fang:1}},
 {id:'amulet_coin',name:'Amulet Coin',price:50,ab:'Ac',col:'#e0b84a',result:'amulet_coin',needs:{rat_fang:3,grass_gem:2,animal_fang:1}},   // receita de teste (drops aleatórios): troque as necessidades quando quiser
+{id:'assault_vest',name:'Assault Vest',price:50,ab:'Av',col:'#7a8fa8',result:'assault_vest',needs:{sharp_beak:2,animal_fang:2,rat_fang:2}},   // receita de teste (drops aleatórios): troque quando quiser
 /* >>> NOVAS RECEITAS: vírgula na linha acima e cole aqui */
 ];
 

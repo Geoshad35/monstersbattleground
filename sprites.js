@@ -92,6 +92,7 @@ const FX_FILES={
   sleep_powder:{file:'fx/sleep_powder.png',ms:800},
   sludge_wave:{file:'fx/sludge_wave.png',ms:800,dir:true},
   seed_bomb:{file:'fx/seed_bomb.png',ms:700,aim:true},
+  solar_beam:{file:'fx/solar_beam.png',ms:1000},   // golpe em ÁREA (zone): a imagem é esticada para cobrir a área inteira; desenhe apontando para a DIREITA, começando na esquerda (veja o guia)
 };
 
 /* 3) IMAGEM DO BOTÃO DO GOLPE  ->  pasta skills/   (PNG transparente 128x128, desenho centralizado)
@@ -115,10 +116,12 @@ const SKILL_IMAGES={
   sleep_powder:'skills/sleep_powder.png',
   sludge_wave:'skills/sludge_wave.png',
   seed_bomb:'skills/seed_bomb.png',
+  solar_beam:'skills/solar_beam.png',
 };
 
 /* 4) IMAGEM DO ITEM  ->  pasta items/   (PNG transparente 64x64). Os 10 itens iniciais já têm imagem embutida */
 const ITEM_IMAGES={
+   assault_vest:'items/assault_vest.png',
    pearl:'items/pearl.png',
    repel:'items/repel.png',
    potion:'items/potion.png',

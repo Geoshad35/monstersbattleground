@@ -16,6 +16,8 @@ const NET_X=(()=>{
     set code(c){code=c},get code(){return code},
     configured:()=>!!qp.get('db')||!/SEU-PROJETO/.test(NET_CFG.url),
     put,get,
+    url:u,
+    ping:(p,v)=>{try{fetch(u(p),{method:'PUT',body:JSON.stringify(v),keepalive:true})}catch(e){}},
     send:async(p,o)=>{for(let i=0;;i++){try{return await put(p,JSON.stringify(o))}catch(e){if(dead||i>20)throw e;await sleep(700)}}},
     /* espera o valor existir; timeoutMs>0 rejeita; reset() cancela todas as esperas */
     take:async(p,timeoutMs)=>{const g=gen,t0=Date.now();for(;;){if(dead||g!==gen)throw new Error('cancelado');
@@ -36,11 +38,32 @@ const NET_X=(()=>{
   const wait=m=>{rw.textContent=m||'';rw.classList.toggle('on',!!m)};
   const err=m=>{const e=$$('#rerr');if(e)e.textContent=m};
   let cancelled=false;
-  function leave(){cancelled=true;NET_X.reset();ONLINE=false;ME='b';OPP='r';OPPNICK='';wait('');close()}
+  /* ---- presença: batimento a cada 3 s; aviso imediato ao sair; se o adversário sumir por 45 s, a partida acaba ---- */
+  let beatT=null,beatN=0,lastSeen=null,lastChange=0,over=false,mon=false;
+  const role=()=>ROLE(ME),orole=()=>ROLE(OPP);
+  function stopPresence(){clearInterval(beatT);beatT=null;mon=false}
+  function startPresence(){stopPresence();over=false;beatN=0;lastSeen=null;lastChange=Date.now();mon=false;
+    const tick=async()=>{if(!ONLINE||!NET_X.code){return}
+      try{await NET_X.put('alive/'+role(),++beatN)}catch(e){}
+      if(mon||over)return;mon=true;
+      try{const l=await NET_X.get('left/'+orole());if(l!==null&&l!==undefined)return oppLeft();
+        const a=await NET_X.get('alive/'+orole());if(a!==lastSeen){lastSeen=a;lastChange=Date.now()}
+        else if(Date.now()-lastChange>45000)return oppLeft()}catch(e){}
+      finally{mon=false}};
+    tick();beatT=setInterval(tick,3000)}
+  function oppLeft(){if(over||!ONLINE)return;over=true;GAMEOVER=true;stopPresence();NET_X.reset();NET_X.code=null;
+    const playing=typeof TOK!=='undefined'&&TOK.length>0&&document.querySelector('#match.on');
+    PH='over';try{clearInterval(timerId)}catch(e){}
+    const o=document.createElement('div');o.id='endov';o.style.cssText='position:fixed;inset:0;z-index:400;background:rgba(2,4,14,.86);display:flex;align-items:center;justify-content:center';
+    o.innerHTML=`<div class="rbox" style="min-width:320px;padding:30px 38px;border:1px solid var(--brass);border-radius:6px;background:linear-gradient(180deg,#121a28,#0a0f19);color:#fff;text-align:center;box-shadow:0 10px 50px #000"><div style="font-size:40px;font-weight:800;color:${playing?'#f0cf7a':'#fff'};text-shadow:0 0 22px rgba(240,200,90,.55)">${playing?'Você venceu!':'Sala encerrada'}</div><p style="margin:10px 0 18px;opacity:.9;font-size:18px">${playing?'O adversário saiu da partida.':'O adversário saiu antes da partida começar.'}</p><button class="btn" id="endok">Voltar ao menu</button></div>`;
+    document.body.appendChild(o);$$('#endok').onclick=()=>{o.remove();GAMEOVER=false;if(typeof NATQUIT!=='undefined'){const q=$$('#quit');q&&q.click()}leave();show('lobby')}}
+  const bye=()=>{if(ONLINE&&NET_X.code&&!over)NET_X.ping('left/'+role(),1)};
+  addEventListener('pagehide',bye);addEventListener('beforeunload',bye);
+  function leave(){bye();stopPresence();cancelled=true;NET_X.reset();ONLINE=false;ME='b';OPP='r';OPPNICK='';GAMEOVER=false;wait('');close()}
   window.NET_LEAVE=leave;
   function noCfg(){open(`<h3>Online não configurado</h3><p>Abra o arquivo <b>net.js</b> e troque <code>NET_CFG.url</code> pela URL do seu Firebase Realtime Database (veja o guia, seção "Jogo online").</p><div class="rbtns"><button class="btn" id="rx">Ok</button></div>`);$$('#rx').onclick=close}
   function enter(role,seed,oppNick){ONLINE=true;ME=role;OPP=role==='b'?'r':'b';NETSEED=seed>>>0;OPPNICK=oppNick||'Adversário';SIDE='blue';close();wait('');
-    nick=nk0.value.trim();try{localStorage.setItem('mb_nick',nick)}catch(e){}show('draft')}
+    nick=nk0.value.trim();try{localStorage.setItem('mb_nick',nick)}catch(e){}GAMEOVER=false;startPresence();show('draft')}
   /* ---- criar sala ---- */
   mk.onclick=async()=>{if(!NET_X.configured())return noCfg();cancelled=false;NET_X.reset();
     const nick1=nk0.value.trim();let c=null;
@@ -70,4 +93,5 @@ const NET_X=(()=>{
       startMatch(ids.map(i=>HEROES[i]))}
     catch(e){wait('');if(!cancelled)toast('Conexão perdida: '+e.message)}};
   $$('#quit').addEventListener('click',()=>{if(ONLINE)leave()});
+  window.NET_PRESENCE={start:startPresence,stop:stopPresence};
 })();
