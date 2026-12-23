@@ -1,0 +1,1 @@
+Coloque aqui as imagens dos itens da loja (PNG transparente 64x64), nome = id do item. Veja GUIA_ASSETS.md.
