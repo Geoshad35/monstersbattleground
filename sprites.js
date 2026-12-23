@@ -1,0 +1,189 @@
+/* ===========================================================================
+   IMAGENS EXTERNAS  (leia o GUIA_ASSETS.md para o passo a passo completo)
+   Tudo aqui é opcional: se o arquivo não existir, o jogo usa a imagem embutida em assets.js
+   (ou, para formas 2 e 3, repete a arte da forma anterior).
+   Depois de salvar uma imagem na pasta, atualize a página com Ctrl+F5.
+   =========================================================================== */
+
+/* 1) ARTE DAS CRIATURAS, FORMA POR FORMA
+      A chave (gurdoc, zur...) é o "key" da criatura em data.js. A lista tem 1 item por forma: [forma 1, forma 2, forma 3].
+      sprite = miniatura no mapa -> pasta sprites/  (PNG com fundo transparente, pés na borda de baixo)
+      face   = para onde o desenho ORIGINAL olha: 'l' esquerda, 'r' direita, 'f' frente. O jogo espelha sozinho
+               (time azul olha para a direita, time vermelho para a esquerda)
+      card   = arte horizontal da carta da partida e do tooltip -> pasta heroes/  (JPG/PNG 440x240)
+      icon   = retrato da seleção e dos círculos do painel de batalha -> pasta heroes/  (JPG/PNG 300x225)
+      Todos os campos são opcionais. Se uma forma não tiver um campo, usa o da forma anterior.
+      Nome dos arquivos: <key>_<número da forma>  ->  gurdoc_1.png, gurdoc_1_card.jpg, gurdoc_1_icon.jpg, gurdoc_2.png ... */
+const ART={
+  squirtle:[{sprite:'sprites/squirtle.png',face:'l',card:'heroes/squirtle_card.png',icon:'heroes/squirtle_icon.png'},
+            {sprite:'sprites/wartotle.png',face:'l',card:'heroes/wartotle_card.png',icon:'heroes/wartotle_icon.png'},
+            {sprite:'sprites/blastoise.png',face:'l',card:'heroes/blastoise_card.png',icon:'heroes/blastoise_icon.png'}
+         ],
+  charmander:[{sprite:'sprites/charmander.png',face:'l',card:'heroes/charmander_card.png',icon:'heroes/charmander_icon.png'},
+              {sprite:'sprites/charmeleon.png',face:'l',card:'heroes/charmeleon_card.png',icon:'heroes/charmeleon_icon.png'},
+              {sprite:'sprites/charizard.png',face:'l',card:'heroes/charizard_card.png',icon:'heroes/charizard_icon.png'}
+          ],
+  bulbasaur:[{sprite:'sprites/bulbasaur.png',face:'l',card:'heroes/bulbasaur_card.png',icon:'heroes/bulbasaur_icon.png'},
+              {sprite:'sprites/ivysaur.png',face:'l',card:'heroes/ivysaur_card.png',icon:'heroes/ivysaur_icon.png'},
+              {sprite:'sprites/venusaur.png',face:'l',card:'heroes/venusaur_card.png',icon:'heroes/venusaur_icon.png'}
+          ],        
+  riolu:[{sprite:'sprites/riolu.png',face:'l',card:'heroes/riolu_card.png',icon:'heroes/riolu_icon.png'},
+         {sprite:'sprites/lucario.png',face:'l',card:'heroes/lucario_card.png',icon:'heroes/lucario_icon.png'},
+          ],
+  sunkern:[{sprite:'sprites/sunkern.png',face:'l',card:'heroes/sunkern_card.png',icon:'heroes/sunkern_icon.png'},
+           {sprite:'sprites/sunflora.png',face:'l',card:'heroes/sunflora_card.png',icon:'heroes/sunflora_icon.png'},
+          ],
+  houndour:[{sprite:'sprites/houndour.png',face:'l',card:'heroes/houndour_card.png',icon:'heroes/houndour_icon.png'},
+           {sprite:'sprites/houndoom.png',face:'l',card:'heroes/houndoom_card.png',icon:'heroes/houndoom_icon.png'},
+          ],
+  beldum:[{sprite:'sprites/beldum.png',face:'l',card:'heroes/beldum_card.png',icon:'heroes/beldum_icon.png'},
+              {sprite:'sprites/metang.png',face:'l',card:'heroes/metang_card.png',icon:'heroes/metang_icon.png'},
+              {sprite:'sprites/metagross.png',face:'l',card:'heroes/metagross_card.png',icon:'heroes/metagross_icon.png'}
+          ],         
+  luvdisc:[{sprite:'sprites/luvdisc.png',face:'l',card:'heroes/luvdisc_card.png',icon:'heroes/luvdisc_icon.png'}],
+  turtwig:[{sprite:'sprites/turtwig.png',face:'l',card:'heroes/turtwig_card.png',icon:'heroes/turtwig_icon.png'},
+              {sprite:'sprites/grotle.png',face:'l',card:'heroes/grotle_card.png',icon:'heroes/grotle_icon.png'},
+              {sprite:'sprites/torterra.png',face:'l',card:'heroes/torterra_card.png',icon:'heroes/torterra_icon.png'}
+          ],
+  pancham:[{sprite:'sprites/pancham.png',face:'l',card:'heroes/pancham_card.png',icon:'heroes/pancham_icon.png'},
+           {sprite:'sprites/pangoro.png',face:'l',card:'heroes/pangoro_card.png',icon:'heroes/pangoro_icon.png'},
+          ],
+  magikarp:[{sprite:'sprites/magikarp.png',face:'l',card:'heroes/magikarp_card.png',icon:'heroes/magikarp_icon.png'},
+           {sprite:'sprites/gyarados.png',face:'l',card:'heroes/gyarados_card.png',icon:'heroes/gyarados_icon.png'},
+          ],
+  rookidee:[{sprite:'sprites/rookidee.png',face:'l',card:'heroes/rookidee_card.png',icon:'heroes/rookidee_icon.png'},
+              {sprite:'sprites/corvisquire.png',face:'l',card:'heroes/corvisquire_card.png',icon:'heroes/corvisquire_icon.png'},
+              {sprite:'sprites/corviknight.png',face:'l',card:'heroes/corviknight_card.png',icon:'heroes/corviknight_icon.png'}
+          ],
+  magby:[{sprite:'sprites/magby.png',face:'l',card:'heroes/magby_card.png',icon:'heroes/magby_icon.png'},
+              {sprite:'sprites/magmar.png',face:'l',card:'heroes/magmar_card.png',icon:'heroes/magmar_icon.png'},
+              {sprite:'sprites/magmortar.png',face:'l',card:'heroes/magmortar_card.png',icon:'heroes/magmortar_icon.png'}
+          ],
+  mimikyu:[{sprite:'sprites/mimikyu.png',face:'l',card:'heroes/mimikyu_card.png',icon:'heroes/mimikyu_icon.png'}],
+  pikachu:[{sprite:'sprites/pikachu.png',face:'l',card:'heroes/pikachu_card.png',icon:'heroes/pikachu_icon.png'},
+           {sprite:'sprites/raichu.png',face:'l',card:'heroes/raichu_card.png',icon:'heroes/raichu_icon.png'},
+          ],        
+  /* >>> NOVA CRIATURA: copie uma linha acima, troque a chave e os nomes dos arquivos */
+};
+
+/* 2) ANIMAÇÃO DE GOLPE  ->  pasta fx/   (APNG/PNG animado ou GIF, fundo transparente)
+      ms   = duração total da animação em milissegundos
+      aim  = true para projéteis: desenhe apontando para a DIREITA, com o ponto de impacto a 80% da largura
+      dir  = (opcional) true para efeito parado no alvo cujo movimento vai da ESQUERDA para a DIREITA: o jogo espelha sozinho
+             quando quem ataca é o time vermelho (igual às miniaturas). Com aim:true o espelhamento já é automático
+      flip = (opcional) true se o SEU desenho foi feito apontando para a ESQUERDA (ao contrário do padrão). Inverte o lado: é o ajuste para quando o golpe sai
+             "ao contrário" (ex.: personagem azul olhando para a direita e o golpe vindo da direita). Ex.: dragon_breath:{file:'fx/dragon_breath.png',ms:800,dir:true,flip:true}
+             Com dir:true o efeito segue SEMPRE o lado do time de quem ataca (azul = direita, vermelho = esquerda), igual ao sprite do personagem.
+      size = (opcional) tamanho em pixels do mapa; padrão 165 (250 se aim)
+      self = (opcional) true para efeitos em si mesmo (buffs). A skill precisa ter  fx:'id'  em data.js (o jogo toca o efeito em cima de quem usou)
+      dx,dy = (opcional) deslocamento em pixels do mapa (dy negativo sobe o efeito). Ex.: tail_whip:{file:'fx/tail_whip.png',ms:600,self:true,dy:-40}
+      O id (ex.: bola_fogo) é o mesmo usado no campo  fx:'bola_fogo'  do golpe em data.js */
+const FX_FILES={
+  flamethrower:{file:'fx/flamethrower.png',ms:600},
+  slash:{file:'fx/slash.png',ms:600},
+  fire_spin:{file:'fx/fire_spin.png',ms:600},
+  dragon_breath:{file:'fx/dragon_breath.png',ms:600,dir:true},
+  tail_whip:{file:'fx/tail_whip.png',ms:600,self:true},
+  bubblebeam:{file:'fx/bubblebeam.png',ms:600,dir:true},
+  aqua_ring:{file:'fx/aqua_ring.png',ms:800,self:true},
+  liquidation:{file:'fx/liquidation.png',ms:600,dir:true},
+  hydro_pump:{file:'fx/hydro_pump.png',ms:900,dir:true},       // ult do Blastoise (se o desenho for um projétil apontando para a direita, troque dir:true por aim:true)
+  magical_leaf:{file:'fx/magical_leaf.png',ms:700,dir:true},
+  sleep_powder:{file:'fx/sleep_powder.png',ms:800},
+  sludge_wave:{file:'fx/sludge_wave.png',ms:800,dir:true},
+  seed_bomb:{file:'fx/seed_bomb.png',ms:700,aim:true},
+};
+
+/* 3) IMAGEM DO BOTÃO DO GOLPE  ->  pasta skills/   (PNG transparente 128x128, desenho centralizado)
+      Para ajustar o TAMANHO da imagem dentro do botão, troque o texto por {file:'...',scale:1.2}  (1 = padrão, 1.2 = 20% maior, 0.8 = 20% menor).
+      Ex.:  flamethrower:{file:'skills/flamethrower.png',scale:1.2},
+      SKILL_BASIC_SCALE (logo abaixo) ajusta o ícone do ataque básico (alvo), igual para todos.
+      Escreva o id do golpe e o arquivo: o id é o campo  id:'...'  do golpe em data.js */
+const SKILL_BASIC_SCALE=1;
+const SKILL_IMAGES={
+  flamethrower:'skills/flamethrower.png',
+  slash:'skills/slash.png',
+  fire_spin:'skills/fire_spin.png',
+  dragon_breath:'skills/dragon_breath.png',
+  seismic_toss:'skills/seismic_toss.png',
+  tail_whip:'skills/tail_whip.png',
+  bubblebeam:'skills/bubblebeam.png',
+  aqua_ring:'skills/aqua_ring.png',
+  liquidation:'skills/liquidation.png',
+  hydro_pump:'skills/hydro_pump.png',
+  magical_leaf:'skills/magical_leaf.png',
+  sleep_powder:'skills/sleep_powder.png',
+  sludge_wave:'skills/sludge_wave.png',
+  seed_bomb:'skills/seed_bomb.png',
+};
+
+/* 4) IMAGEM DO ITEM  ->  pasta items/   (PNG transparente 64x64). Os 10 itens iniciais já têm imagem embutida */
+const ITEM_IMAGES={
+   pearl:'items/pearl.png',
+   repel:'items/repel.png',
+   potion:'items/potion.png',
+   ether:'items/ether.png',
+   erope:'items/escape_rope.png',
+   wise:'items/wise_glasses.png',
+   heart:'items/heart_of_rock.png',
+   spoon:'items/twisted_spoon.png',
+   honey:'items/honey.png',
+   ppads:'items/protective_pads.png',
+   teleport:'items/teleport.png',
+   everstone:'items/everstone.png',
+   eject_button:'items/eject_button.png',
+   amulet_coin:'items/amulet_coin.png',
+   awakening:'items/awakening.png',
+   antidote:'items/antidote.png',
+};
+
+/* 4b) IMAGEM DOS DROPS E DAS RECEITAS  ->  pasta drops/   (PNG transparente 64x64)
+      A chave é o id do drop (DROP_ITEMS) em data.js. A chave 'recipe' é a imagem de TODAS as receitas (cartão em branco). Uma receita pode ter imagem própria se você registrar o id dela aqui. Sem arquivo, aparece a sigla colorida. */
+const DROP_IMAGES={
+   rat_fang:'drops/rat_fang.png',
+   animal_fang:'drops/animal_fang.png',
+   grass_gem:'drops/grass_gem.png',
+   miracle_seed:'drops/miracle_seed.png',
+   sky_feather:'drops/sky_feather.png',
+   sharp_beak:'drops/sharp_beak.png',
+   recipe:'drops/recipe.png',
+};
+
+/* 5) SPRITE DOS MONSTROS DO MAPA (MOBS)  ->  pasta mob/   (PNG transparente, desenho centralizado, ~ 144x108)
+      A chave é o tipo do monstro em MONSTER_TYPES (data.js): rattata, oddish... Se o arquivo não existir, usa a imagem embutida.
+      Novos monstros (selva, rio, platôs): crie o tipo em MONSTER_TYPES e registre o arquivo aqui. As criaturas dos HERÓIS continuam na pasta sprites/. */
+const MONSTER_ART={
+  rattata:'mob/rattata.png',
+  raticate:'mob/raticate.png',
+  zigzagoon:'mob/zigzagoon.png',
+  linoone:'mob/linoone.png',
+  oddish:'mob/oddish.png',
+  gloom:'mob/gloom.png',
+  pidove:'mob/pidove.png',       // ave comum do platô (highground)
+  tranquill:'mob/tranquill.png', // ave rara do platô
+  spearow:'mob/spearow.png',
+  fearow:'mob/fearow.png',
+  mewtwo:'mob/mewtwo.png',       // chefe do rio
+};
+
+(function(){
+  const by={};HEROES.forEach(h=>by[h.key]=h);let changed=false;
+  const ld=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
+  const jobs=[];
+  Object.keys(ART).forEach(key=>{const h=by[key];if(!h){console.warn('ART: criatura "'+key+'" não existe em data.js');return}
+    ART[key].forEach((a,j)=>{const f=h.forms[j];if(!f){console.warn('ART: "'+key+'" não tem forma '+(j+1)+' (veja evo em data.js)');return}
+      if(a.sprite)jobs.push(ld(a.sprite).then(im=>{if(im){const o={src:a.sprite,w:im.naturalWidth,h:im.naturalHeight,face:a.face||'r'};if(j===0)HSPR[h.id]=o;else f.spr=o;changed=true}}));
+      if(a.card)jobs.push(ld(a.card).then(im=>{if(im){if(j===0)h.full=a.card;else f.full=a.card;changed=true}}));
+      if(a.icon)jobs.push(ld(a.icon).then(im=>{if(im){if(j===0)h.img=a.icon;else f.img=a.icon;changed=true}}))})});
+  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
+  Object.keys(MONSTER_ART).forEach(id=>jobs.push(ld(MONSTER_ART[id]).then(im=>{if(im){MONIMGS[id]=MONSTER_ART[id];changed=true}})));
+  Object.keys(SKILL_IMAGES).forEach(id=>{const e=SKILL_IMAGES[id],f=typeof e==='string'?e:e.file;if(e.scale)SKSCALE[id]=e.scale;jobs.push(ld(f).then(im=>{if(im){SKICON[id]=f;changed=true}}))});
+  if(typeof SKILL_BASIC_SCALE==='number')SKSCALE.basic=SKILL_BASIC_SCALE;
+  Object.keys(ITEM_IMAGES).forEach(id=>{const it=ITEMS.find(x=>x.id===id);if(it)jobs.push(ld(ITEM_IMAGES[id]).then(im=>{if(im){it.img=ITEM_IMAGES[id];changed=true}}))});
+  DROP_ITEMS.forEach(it=>{const f=DROP_IMAGES[it.id];if(f)jobs.push(ld(f).then(im=>{if(im){it.img=f;changed=true}}))});
+  RECIPES.forEach(it=>{const f=DROP_IMAGES.recipe;if(f)jobs.push(ld(f).then(im=>{if(im){it.img=f;changed=true}}))});   // TODAS as receitas usam drops/recipe.png (a imagem de uma receita específica é ignorada)
+  Promise.all(jobs).then(()=>{if(!changed)return;if(typeof renderBag==='function')renderBag();if(typeof renderShop==='function'&&typeof MATCH!=='undefined'&&MATCH){renderShop();renderSlots()}
+    if(typeof renderSkills==='function'&&typeof MATCH!=='undefined'&&MATCH)renderSkills();
+    if(typeof picked!=='undefined'&&!picked.length&&typeof buildPool==='function'){buildPool();renderDock()}
+    if(typeof TOK!=='undefined'&&TOK.length&&typeof refreshAll==='function'){if(typeof renderMons==='function')renderMons();refreshAll()}});
+})();

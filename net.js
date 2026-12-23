@@ -1,0 +1,73 @@
+/* NET: partida online entre 2 jogadores (criar sala / entrar em uma sala).
+   Transporte: Firebase Realtime Database via REST (só fetch, sem biblioteca). A lógica do jogo roda IGUAL nos dois computadores
+   (mesma semente + mesmas decisões) e o jogo compara um "hash" do estado a cada turno para avisar se algo divergiu.
+   CONFIGURAÇÃO: troque a URL abaixo pela do seu Realtime Database (veja o GUIA_ASSETS.md, seção "Jogo online"). */
+const NET_CFG={url:'https://monstersbattleground-default-rtdb.firebaseio.com',pollMs:700};
+
+const NET_X=(()=>{
+  let code=null,dead=false,gen=0;
+  const qp=new URLSearchParams(location.search);
+  const base=()=>(qp.get('db')||NET_CFG.url).replace(/\/+$/,'');
+  const u=p=>`${base()}/rooms/${code}/${p}.json`;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  async function put(p,v){const r=await fetch(u(p),{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw new Error('rede '+r.status);return r.json()}
+  async function get(p){const r=await fetch(u(p));if(!r.ok)throw new Error('rede '+r.status);return r.json()}
+  const api={
+    set code(c){code=c},get code(){return code},
+    configured:()=>!!qp.get('db')||!/SEU-PROJETO/.test(NET_CFG.url),
+    put,get,
+    send:async(p,o)=>{for(let i=0;;i++){try{return await put(p,JSON.stringify(o))}catch(e){if(dead||i>20)throw e;await sleep(700)}}},
+    /* espera o valor existir; timeoutMs>0 rejeita; reset() cancela todas as esperas */
+    take:async(p,timeoutMs)=>{const g=gen,t0=Date.now();for(;;){if(dead||g!==gen)throw new Error('cancelado');
+      try{const v=await get(p);if(v!==null&&v!==undefined)return JSON.parse(v)}catch(e){}
+      if(timeoutMs&&Date.now()-t0>timeoutMs)throw new Error('timeout');await sleep(NET_CFG.pollMs)}},
+    reset(){gen++;code=null;dead=false}
+  };
+  return api})();
+
+(()=>{
+  const $$=s=>document.querySelector(s),ov=$$('#roomov'),box=$$('#rbox'),rw=$$('#roomwait'),nk0=$$('#nick');
+  const mk=$$('#mkroom'),jn=$$('#joinroom');
+  const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',gen=()=>Array.from({length:5},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+  const nickOk=()=>nk0.value.trim().length>=2;
+  const chk2=()=>{mk.disabled=jn.disabled=!nickOk()};nk0.addEventListener('input',chk2);chk2();
+  const close=()=>{ov.classList.remove('on');box.innerHTML=''};
+  const open=h=>{box.innerHTML=h;ov.classList.add('on')};
+  const wait=m=>{rw.textContent=m||'';rw.classList.toggle('on',!!m)};
+  const err=m=>{const e=$$('#rerr');if(e)e.textContent=m};
+  let cancelled=false;
+  function leave(){cancelled=true;NET_X.reset();ONLINE=false;ME='b';OPP='r';OPPNICK='';wait('');close()}
+  window.NET_LEAVE=leave;
+  function noCfg(){open(`<h3>Online não configurado</h3><p>Abra o arquivo <b>net.js</b> e troque <code>NET_CFG.url</code> pela URL do seu Firebase Realtime Database (veja o guia, seção "Jogo online").</p><div class="rbtns"><button class="btn" id="rx">Ok</button></div>`);$$('#rx').onclick=close}
+  function enter(role,seed,oppNick){ONLINE=true;ME=role;OPP=role==='b'?'r':'b';NETSEED=seed>>>0;OPPNICK=oppNick||'Adversário';SIDE='blue';close();wait('');
+    nick=nk0.value.trim();try{localStorage.setItem('mb_nick',nick)}catch(e){}show('draft')}
+  /* ---- criar sala ---- */
+  mk.onclick=async()=>{if(!NET_X.configured())return noCfg();cancelled=false;NET_X.reset();
+    const nick1=nk0.value.trim();let c=null;
+    try{for(let i=0;i<8;i++){const t=gen();NET_X.code=t;const ex=await NET_X.get('host');if(ex===null){c=t;break}}
+      if(!c)throw new Error('sem código livre');
+      const seed=Math.floor(Math.random()*4294967295);
+      await NET_X.put('seed',seed);await NET_X.put('host',JSON.stringify({nick:nick1,ts:Date.now()}));
+      open(`<h3>Sala criada</h3><p>Passe este código para o outro jogador:</p><div class="rcode">${c}</div><p id="rst">Aguardando o adversário entrar…</p><div class="rbtns"><button class="btn ghost2" id="rcp">Copiar código</button><button class="btn ghost2" id="rcancel">Cancelar</button></div>`);
+      $$('#rcp').onclick=()=>{try{navigator.clipboard.writeText(c)}catch(e){};$$('#rcp').textContent='Copiado!'};$$('#rcancel').onclick=leave;
+      const g=await NET_X.take('guest');if(cancelled)return;enter('b',seed,g.nick)
+    }catch(e){if(cancelled)return;open(`<h3>Erro</h3><p>Não foi possível criar a sala (${e.message}). Confira a URL do Firebase em net.js e as regras de leitura/escrita.</p><div class="rbtns"><button class="btn" id="rx">Ok</button></div>`);$$('#rx').onclick=leave}};
+  /* ---- entrar em uma sala ---- */
+  jn.onclick=()=>{if(!NET_X.configured())return noCfg();cancelled=false;NET_X.reset();
+    open(`<h3>Entrar em uma sala</h3><p>Digite o código que o outro jogador te passou:</p><input id="rin" maxlength="5" autocomplete="off" spellcheck="false"><div class="rerr" id="rerr"></div><div class="rbtns"><button class="btn" id="rok">Entrar</button><button class="btn ghost2" id="rcancel">Cancelar</button></div>`);
+    const inp=$$('#rin');inp.focus();$$('#rcancel').onclick=leave;
+    const go=async()=>{const c=inp.value.trim().toUpperCase();if(c.length<4)return err('Digite o código da sala');err('');$$('#rok').disabled=true;
+      try{NET_X.code=c;const h=await NET_X.get('host');if(h===null){NET_X.code=null;$$('#rok').disabled=false;return err('Sala não encontrada')}
+        const gs=await NET_X.get('guest');if(gs!==null){NET_X.code=null;$$('#rok').disabled=false;return err('Essa sala já está cheia')}
+        const seed=await NET_X.get('seed');await NET_X.put('guest',JSON.stringify({nick:nk0.value.trim(),ts:Date.now()}));
+        enter('r',seed,JSON.parse(h).nick)}
+      catch(e){$$('#rok').disabled=false;err('Erro de conexão: '+e.message)}};
+    $$('#rok').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()}};
+  /* ---- seleção concluída -> espera o adversário -> começa ---- */
+  window.netStart=async()=>{wait('Aguardando o adversário escolher o time…');cancelled=false;
+    try{await NET_X.send('draft/'+ROLE(ME),picked.slice());const ids=await NET_X.take('draft/'+ROLE(OPP));if(cancelled)return;wait('');
+      const o=$$('#oppDot');if(o&&o.parentNode&&o.parentNode.firstChild&&o.parentNode.firstChild.nodeType===3)o.parentNode.firstChild.textContent=OPPNICK;
+      startMatch(ids.map(i=>HEROES[i]))}
+    catch(e){wait('');if(!cancelled)toast('Conexão perdida: '+e.message)}};
+  $$('#quit').addEventListener('click',()=>{if(ONLINE)leave()});
+})();
