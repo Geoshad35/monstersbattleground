@@ -60,7 +60,7 @@ const NET_X=(()=>{
   const bye=()=>{if(ONLINE&&NET_X.code&&!over)NET_X.ping('left/'+role(),1)};
   addEventListener('pagehide',bye);addEventListener('beforeunload',bye);
   function leave(){bye();stopPresence();cancelled=true;NET_X.reset();ONLINE=false;ME='b';OPP='r';OPPNICK='';GAMEOVER=false;wait('');close()}
-  window.NET_LEAVE=leave;
+  window.NET_LEAVE=leave;window.NET_FINISH=()=>{over=true;stopPresence()};
   function noCfg(){open(`<h3>Online não configurado</h3><p>Abra o arquivo <b>net.js</b> e troque <code>NET_CFG.url</code> pela URL do seu Firebase Realtime Database (veja o guia, seção "Jogo online").</p><div class="rbtns"><button class="btn" id="rx">Ok</button></div>`);$$('#rx').onclick=close}
   function enter(role,seed,oppNick){ONLINE=true;ME=role;OPP=role==='b'?'r':'b';NETSEED=seed>>>0;OPPNICK=oppNick||'Adversário';SIDE='blue';close();wait('');
     nick=nk0.value.trim();try{localStorage.setItem('mb_nick',nick)}catch(e){}GAMEOVER=false;startPresence();show('draft')}
@@ -90,6 +90,9 @@ const NET_X=(()=>{
   window.netStart=async()=>{wait('Aguardando o adversário escolher o time…');cancelled=false;
     try{await NET_X.send('draft/'+ROLE(ME),picked.slice());const ids=await NET_X.take('draft/'+ROLE(OPP));if(cancelled)return;wait('');
       const o=$$('#oppDot');if(o&&o.parentNode&&o.parentNode.firstChild&&o.parentNode.firstChild.nodeType===3)o.parentNode.firstChild.textContent=OPPNICK;
+      /* A ROLETA decide os lados (a sala só serve para conectar): o resultado vem da semente da sala, então os dois veem o mesmo sorteio. SIDE = cor do host. */
+      const hostBlue=((Math.imul(NETSEED>>>0,2654435761)>>>16)&1)===0,myC=(ME==='b')===hostBlue?'blue':'red';
+      previewMatch();await spinWheel(myC);if(cancelled)return;SIDE=hostBlue?'blue':'red';
       startMatch(ids.map(i=>HEROES[i]))}
     catch(e){wait('');if(!cancelled)toast('Conexão perdida: '+e.message)}};
   $$('#quit').addEventListener('click',()=>{if(ONLINE)leave()});

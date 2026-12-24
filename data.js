@@ -72,7 +72,7 @@ const TOKEN_SIZES={small:TOKEN_SIZE,medium:160,large:190};   // categorias: cada
 const DMG_SCALE=5;        // multiplicador global de dano (ajuste de balanceamento)
 
 /* Turnos: Action Phase (planejamento) -> Resolution Phase (resolução com log) */
-const TURN={actionSecs:90,stepMs:650,oppDelay:1200,bannerMs:1000};   // 1:30 de ação; pausa entre passos; espera simulada do adversário
+const TURN={actionSecs:90,stepMs:650,oppDelay:1200,bannerMs:1000,heroMs:1000};   // heroMs: pausa extra (ms) depois da ação de cada herói na resolução   // 1:30 de ação; pausa entre passos; espera simulada do adversário
 const MAP_RASTER=1.5;                                   // otimização: o terreno do mapa vira uma imagem fixa nessa escala (1.5 = nítida e leve; 2 = mais nítida com zoom, mais pesada; 0 = desliga e usa o vetor)
 /* RELEVO DO MAPA (só na selva; lanes, rio e bases são sempre planos). Platô = alto (+1), baixada = baixo (-1).
    on = liga/desliga · seed = muda o desenho do relevo · high = % da selva que vira platô (o platô só tem acesso por rampas de madeira, 2 ou 3 por platô) · minCluster = menor tamanho de uma área de relevo
@@ -101,7 +101,8 @@ const XP={base:60,factor:1.3,maxLevel:20,statGrowth:.12};   // XP p/ nível N = 
 const MONSTER={hpGrowth:.18,atkGrowth:.14,xpGrowth:.20,   // crescimento por nível (vale para todos os monstros); atkGrowth vale para Atk e Sp.Atk
   defGrowth:.10,     // crescimento de Def e Sp.Def por nível do monstro
   turnsPerLevel:3,   // a cada 3 turnos os monstros sobem 1 nível
-  count:[2,4],       // total de monstros por ponto (sempre entre 2 e 4, contando os raros)
+  count:[2,4],       // (reserva) usado só se countByTurn não cobrir o turno
+  countByTurn:[{to:5,c:[1,2]},{to:20,c:[2,3]},{to:9999,c:[3,4]}],   // total de monstros por ponto conforme o turno: T1-5 = 1 a 2, T6-20 = 2 a 3, T21+ = 3 a 4 (a chance de cada tipo/raro não muda)
   zoneCount:{},      // (opcional) total por zona, ex.: {jungle:[3,5]} (zonas: lane, river, jungle)
   zoneLevel:{highground:1},      // (opcional) níveis extras por zona, ex.: {jungle:2} = monstros da selva nascem 2 níveis acima
   skillChance:.5,    // chance de o monstro usar uma skill (se tiver alguma liberada e fora de recarga) em vez do ataque básico
@@ -129,7 +130,60 @@ const MONSTER_TYPES={
   oddish:{name:'Oddish',types:['grass','poison'],hp:95,atk:8,spatk:10,xp:45,gold:[12,22],zones:['jungle'],drops:[{id:'grass_gem',qty:[1],chance:.7}]},                           // comum, só nasce na selva
   pidove:{name:'Pidove',types:['normal','flying'],hp:85,atk:9,xp:50,gold:[14,24],zones:['highground'],drops:[{id:'sharp_beak',qty:[1],chance:.7}]},                                    // ave comum, SÓ nasce nos platôs altos
   tranquill:{name:'Tranquill',types:['normal','flying'],size:'medium',hp:175,atk:17,xp:130,gold:[30,48],chance:.25,zones:['highground'],drops:[{id:'sharp_beak',qty:[2],chance:.8}]},   // 25% por vaga, só nos platôs
-  gloom:{name:'Gloom',types:['grass','poison'],size:'medium',hp:185,atk:15,spatk:19,xp:125,gold:[28,45],chance:.2,zones:['jungle'],drops:[{id:'grass_gem',qty:[1,2],chance:.7},{id:'miracle_seed',qty:1,chance:.4}]}};   // 20% por vaga, só na selva
+  gloom:{name:'Gloom',types:['grass','poison'],size:'medium',hp:185,atk:15,spatk:19,xp:125,gold:[28,45],chance:.2,zones:['jungle'],drops:[{id:'grass_gem',qty:[1,2],chance:.7},{id:'miracle_seed',qty:1,chance:.4}]},   // 20% por vaga, só na selva
+  /* ===== MONSTROS DE CLIMA (wx:'id do clima' em WEATHERS): só nascem na selva plana do triângulo com aquele clima ativo; nunca nos bandos normais ===== */
+  poliwag:{wx:'rain',name:'Poliwag',types:['water'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'mystic_water',qty:[1],chance:.7}]},
+  poliwhirl:{wx:'rain',name:'Poliwhirl',types:['water'],size:'medium',hp:205,atk:17,spatk:21,xp:140,gold:[35,55],chance:.25,drops:[{id:'mystic_water',qty:[1,2],chance:.8}],skills:[{at:3,id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:.9,cd:2}]},
+  snorunt:{wx:'snow',name:'Snorunt',types:['ice'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'never_melt_ice',qty:[1],chance:.7}]},
+  glalie:{wx:'snow',name:'Glalie',types:['ice'],size:'medium',hp:215,atk:18,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'never_melt_ice',qty:[1,2],chance:.8}],skills:[{at:3,id:'icy_wind',name:'Icy Wind',type:'ice',dmg:'special',power:.9,cd:2}]},
+  sandshrew:{wx:'sandstorm',name:'Sandshrew',types:['ground'],hp:115,atk:10,xp:55,gold:[16,26],drops:[{id:'soft_sand',qty:[1],chance:.7}]},
+  sandslash:{wx:'sandstorm',name:'Sandslash',types:['ground'],size:'medium',hp:225,atk:19,xp:140,gold:[35,55],chance:.25,drops:[{id:'soft_sand',qty:[1,2],chance:.8}],skills:[{at:3,id:'sand_tomb',name:'Sand Tomb',type:'ground',power:.9,cd:2}]},
+  hoothoot:{wx:'night',name:'Hoothoot',types:['normal','flying'],hp:105,atk:9,spatk:10,xp:55,gold:[16,26],drops:[{id:'moon_shard',qty:[1],chance:.7}]},
+  noctowl:{wx:'night',name:'Noctowl',types:['normal','flying'],size:'medium',hp:210,atk:16,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'moon_shard',qty:[1,2],chance:.8}],skills:[{at:3,id:'night_shade',name:'Night Shade',type:'ghost',dmg:'special',power:.9,cd:2}]},
+  sunkern:{wx:'sun',name:'Sunkern',types:['grass'],hp:100,atk:8,spatk:12,xp:55,gold:[16,26],drops:[{id:'sun_shard',qty:[1],chance:.7}]},
+  sunflora:{wx:'sun',name:'Sunflora',types:['grass'],size:'medium',hp:205,atk:15,spatk:22,xp:140,gold:[35,55],chance:.25,drops:[{id:'sun_shard',qty:[1,2],chance:.8}],skills:[{at:3,id:'solar_flare',name:'Solar Flare',type:'fire',dmg:'special',power:.9,cd:2}]},
+  magnemite:{wx:'magnetism',name:'Magnemite',types:['electric','steel'],hp:105,atk:8,spatk:12,xp:55,gold:[16,26],drops:[{id:'magnet',qty:[1],chance:.7}]},
+  magneton:{wx:'magnetism',name:'Magneton',types:['electric','steel'],size:'medium',hp:215,atk:15,spatk:22,xp:140,gold:[35,55],chance:.25,drops:[{id:'magnet',qty:[1,2],chance:.8}],skills:[{at:3,id:'thunder_wave_m',name:'Spark',type:'electric',dmg:'special',power:.9,cd:2}]},
+  taillow:{wx:'wind',name:'Taillow',types:['normal','flying'],hp:100,atk:10,xp:55,gold:[16,26],drops:[{id:'wind_feather',qty:[1],chance:.7}]},
+  swellow:{wx:'wind',name:'Swellow',types:['normal','flying'],size:'medium',hp:200,atk:19,xp:140,gold:[35,55],chance:.25,drops:[{id:'wind_feather',qty:[1,2],chance:.8}],skills:[{at:3,id:'aerial_ace',name:'Aerial Ace',type:'flying',power:.9,cd:2}]},
+  koffing:{wx:'toxic',name:'Koffing',types:['poison'],hp:110,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'poison_barb',qty:[1],chance:.7}]},
+  weezing:{wx:'toxic',name:'Weezing',types:['poison'],size:'medium',hp:220,atk:17,spatk:21,xp:140,gold:[35,55],chance:.25,drops:[{id:'poison_barb',qty:[1,2],chance:.8}],skills:[{at:3,id:'smog',name:'Smog',type:'poison',dmg:'special',power:.9,cd:2}]},
+  /* ----- monstros de clima do PLATÔ (highground) dentro do triângulo com clima: wz:'highground' (os sem wz são da selva plana) ----- */
+  psyduck:{wx:'rain',wz:'highground',name:'Psyduck',types:['water'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'mystic_water',qty:[1,2],chance:.8}]},
+  golduck:{wx:'rain',wz:'highground',name:'Golduck',types:['water'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'mystic_water',qty:[2,3],chance:.9}],skills:[{at:3,id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:1,cd:2}]},
+  swinub:{wx:'snow',wz:'highground',name:'Swinub',types:['ice', 'ground'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'never_melt_ice',qty:[1,2],chance:.8}]},
+  piloswine:{wx:'snow',wz:'highground',name:'Piloswine',types:['ice', 'ground'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'never_melt_ice',qty:[2,3],chance:.9}],skills:[{at:3,id:'avalanche',name:'Avalanche',type:'ice',dmg:'special',power:1,cd:2}]},
+  trapinch:{wx:'sandstorm',wz:'highground',name:'Trapinch',types:['ground'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'soft_sand',qty:[1,2],chance:.8}]},
+  vibrava:{wx:'sandstorm',wz:'highground',name:'Vibrava',types:['ground'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'soft_sand',qty:[2,3],chance:.9}],skills:[{at:3,id:'sand_tomb_h',name:'Sand Tomb',type:'ground',dmg:'special',power:1,cd:2}]},
+  gastly:{wx:'night',wz:'highground',name:'Gastly',types:['ghost', 'poison'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'moon_shard',qty:[1,2],chance:.8}]},
+  haunter:{wx:'night',wz:'highground',name:'Haunter',types:['ghost', 'poison'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'moon_shard',qty:[2,3],chance:.9}],skills:[{at:3,id:'shadow_ball',name:'Shadow Ball',type:'ghost',dmg:'special',power:1,cd:2}]},
+  ponyta:{wx:'sun',wz:'highground',name:'Ponyta',types:['fire'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'sun_shard',qty:[1,2],chance:.8}]},
+  rapidash:{wx:'sun',wz:'highground',name:'Rapidash',types:['fire'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'sun_shard',qty:[2,3],chance:.9}],skills:[{at:3,id:'flame_wheel',name:'Flame Wheel',type:'fire',dmg:'special',power:1,cd:2}]},
+  voltorb:{wx:'magnetism',wz:'highground',name:'Voltorb',types:['electric'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'magnet',qty:[1,2],chance:.8}]},
+  electrode:{wx:'magnetism',wz:'highground',name:'Electrode',types:['electric'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'magnet',qty:[2,3],chance:.9}],skills:[{at:3,id:'spark_h',name:'Spark',type:'electric',dmg:'special',power:1,cd:2}]},
+  wingull:{wx:'wind',wz:'highground',name:'Wingull',types:['water', 'flying'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'wind_feather',qty:[1,2],chance:.8}]},
+  pelipper:{wx:'wind',wz:'highground',name:'Pelipper',types:['water', 'flying'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'wind_feather',qty:[2,3],chance:.9}],skills:[{at:3,id:'air_cutter',name:'Air Cutter',type:'flying',dmg:'special',power:1,cd:2}]},
+  grimer:{wx:'toxic',wz:'highground',name:'Grimer',types:['poison'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'poison_barb',qty:[1,2],chance:.8}]},
+  muk:{wx:'toxic',wz:'highground',name:'Muk',types:['poison'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'poison_barb',qty:[2,3],chance:.9}],skills:[{at:3,id:'sludge',name:'Sludge',type:'poison',dmg:'special',power:1,cd:2}]}};
+
+/* ===== CLIMAS (mecânica do clima) =====
+   O mapa tem 4 triângulos de selva (esquerda, cima, direita, baixo vistos do lado azul). Do turno 1 em diante UM triângulo por vez tem clima, por 'duration' turnos;
+   depois ele volta ao normal e o clima passa para o PRÓXIMO triângulo em sentido horário, com um clima sorteado que NÃO repete o anterior.
+   Quem entra num ponto vazio da selva plana (não vale platô/lane/rio) do triângulo com clima desperta SÓ os monstros do clima (mons). Monstros já nascidos continuam depois que o clima acaba.
+   id = chave · name/icon = HUD e mapa · col = cor do ícone/HUD · tint/tintA = cor e opacidade do véu no triângulo · fx = efeito visual (rain, snow, sand, night, sun, magnet, wind, toxic) · lvBonus = níveis extras dos monstros do clima
+   mons = ids de MONSTER_TYPES com wx:'este id'. Para criar um clima novo: adicione monstros com wx:'novo_id', drops em DROP_ITEMS e uma linha aqui (veja o GUIA_ASSETS.pdf) */
+const WEATHER_CFG={duration:5,lvBonus:1,startTurn:1};
+const WEATHERS=[
+{id:'rain',name:'Chuva',icon:'🌧️',col:'#4aa3ff',tint:'#1d4a8a',tintA:.16,fx:'rain'},
+{id:'snow',name:'Neve',icon:'❄️',col:'#bfe8ff',tint:'#cfe8ff',tintA:.10,fx:'snow'},
+{id:'sandstorm',name:'Tempestade de Areia',icon:'🏜️',col:'#e0b45a',tint:'#b98a3a',tintA:.20,fx:'sand'},
+{id:'night',name:'Noite',icon:'🌙',col:'#8c9cff',tint:'#040a2a',tintA:.34,fx:'night'},
+{id:'sun',name:'Sol',icon:'☀️',col:'#ffd04a',tint:'#ffcf55',tintA:.12,fx:'sun'},
+{id:'magnetism',name:'Magnetismo',icon:'🧲',col:'#8fa0ff',tint:'#6a7cff',tintA:.10,fx:'magnet'},
+{id:'wind',name:'Ventania',icon:'🌬️',col:'#bff2e6',tint:'#a8e0d4',tintA:.08,fx:'wind'},
+{id:'toxic',name:'Gás Tóxico',icon:'☣️',col:'#c06bff',tint:'#7a2a8a',tintA:.16,fx:'toxic'}
+/* >>> NOVOS CLIMAS: vírgula na linha acima e cole aqui */
+];
 
 /* CHEFE DO RIO (Mewtwo): nasce com a partida em um ponto aleatório do rio e, a cada turno, anda 'step' quadrados subindo ou descendo o rio (inverte ao chegar numa ponta). Nunca sai do rio.
    Só é visto por quem enxerga o quadrado dele. Ataca o herói mais próximo (qualquer time) a até 'vision' quadrados. type = id em MONSTER_TYPES · respawnTurns = turnos para reaparecer depois de derrotado */
@@ -138,13 +192,15 @@ const BOSS_CFG={type:'mewtwo',step:3,vision:3,respawnTurns:10,startLevel:10,turn
    Regra de comportamento (fixa): com algum herói a 'vision' quadrados ele PARA de andar e ataca até o herói sair; sem ninguém na área volta a patrulhar. Ele nunca persegue. */
 
 /* Torres: são pontos do mapa (geram monstros ao entrar), têm vida e atacam heróis inimigos no mesmo ponto */
+/* CRISTAL DA BASE: cada base tem um cristal com vida que NÃO ataca. Derrubar o cristal do adversário vence a partida. Para atacá-lo é preciso estar na base inimiga (o mesmo quadrado do cristal, ou o alcance do golpe chegar até lá). */
+const CRYSTAL={hp:2500};
 const TOWER={hp:[800,650,500],dmg:90,range:2};   // vida por tier: T1 (perto da base) 800, T2 650, T3 (ponta da lane) 500; dano por ataque
 const SLOTS=[['basic','Ataque básico'],['s1','Habilidade'],['s2','Habilidade'],['ult','Ultimate']];
 
 /* Status aplicados por skills (ex.: burn = dano contínuo por turno, em % da vida máxima) */
 /* pct = % da VIDA MÁXIMA perdida por turno · turns = quantos turnos dura · chance = % de chance de aplicar a cada acerto (omita = 100%)
    bind = prende o alvo no ponto (não pode se mover, nem se os monstros já foram limpos) e também tira pct% por turno */
-const STATUS={burn:{name:'Burn',desc:'Perde vida a cada turno'},bind:{name:'Fire Spin',desc:'Preso no ponto e perde vida a cada turno'},
+const STATUS={burn:{name:'Burn',desc:'Perde vida a cada turno'},bind:{name:'Preso',desc:'Preso no ponto (não pode se mover) e perde vida a cada turno'},
   para:{name:'Paralyze',desc:'Chance de errar golpes e ataque básico'},
   sleep:{name:'Sleep',desc:'Dormindo: não pode mover nem atacar'},
   poison:{name:'Poison',desc:'Envenenado: perde 1/8 da vida máxima por turno'}};   // sleep: turns:[1,2] = dorme 1 ou 2 turnos (sorteia); começa no próximo turno; o item Awakening cancela   // para: miss = % de chance de errar (padrão 50); turns pode ser faixa [2,4] (sorteia a cada aplicação)
@@ -182,10 +238,10 @@ const HERO_DATA=[
      s1:[
        {id:'tail_whip',name:'Tail Whip',type:'normal',cd:2,mana:10,target:'self',fx:'tail_whip',
         selfBuff:{def:{pct:20,turns:1}},
-        desc:'Não causa dano. Balança a cauda e aumenta a própria Defesa em 20% por 1 turno.'},
-       {id:'bubblebeam',name:'Bubble Beam',type:'water',dmg:'special',power:0.65,cd:2,mana:12,target:'enemy',sq:3,fx:'bubblebeam',
-        buff:{spd:{pct:-20,turns:2,chance:10}},
-        desc:'Rajada de bolhas num adversário visível a até 3 quadrados. 10% de chance de reduzir a Speed do alvo em 20% por 2 turnos.'}
+        allyBuff:{range:1,buff:{def:{pct:5,turns:1}}},   // aliados no mesmo quadrado ou a até 1 quadrado de distância também ganham Def (mude o pct para alterar)
+        desc:'Não causa dano. Balança a cauda e aumenta a própria Defesa em 20% por 1 turno. Aliados no mesmo quadrado ou a até 1 quadrado de distância também recebem +5% de Defesa por 1 turno.'},
+       {id:'bite',name:'Bite',type:'dark',power:0.6,cd:1,mana:20,target:'enemy',sq:1,
+        desc:'Mordida em um adversário colado em você (corpo a corpo): dano físico (Atk), 60 de power. Tipo dark. Recarga de 1 turno.'}
      ],
      s2:[
        {id:'aqua_ring',name:'Aqua Ring',type:'water',cd:2,mana:15,target:'self',fx:'aqua_ring',
@@ -259,12 +315,37 @@ const HERO_DATA=[
    skills:null},
   {key:"sunkern",name:"Sunkern",size:"small",types:['grass'],cls:"support",role:"heal",move:5,stats:[880,104,26,88,23,70],
    evo:[{name:"Sunflora",at:6,size:"medium",types:["grass"]}],
-   passive:["Névoa Voraz","Ao abater um inimigo, fica intocável por 1 turno e recupera parte da vida."],
-   skills:null},
+   passive:["Amplificar Cura","Ao receber um golpe de ataque especial, a cura da Sunflora fica 30% mais forte no turno seguinte. O bônus não acumula e é perdido se ela não usar uma skill de cura nesse turno."],
+   skills:{
+     s1:[
+       {id:'mega_drain',name:'Mega Drain',type:'grass',dmg:'special',power:0.4,cd:1,mana:15,target:'enemy',sq:3,drain:50,
+        desc:'Suga a energia de um adversário visível a até 3 quadrados: dano especial (40 de power) e a Sunflora recupera 50% do dano causado como HP (se causar 100, recupera 50). Tipo grass. Recarga de 1 turno.'},
+       {id:'ingrain',name:'Ingrain',type:'grass',cd:2,mana:20,target:'ally',range:0,choices:[{id:'hp',label:'Curar',pct:50}],
+        desc:'Lança uma semente num aliado a até 1 quadrado de distância (ou em si mesma) que o cura em 50% da vida máxima. Tipo grass. Recarga de 2 turnos.'}
+     ],
+     s2:[
+       {id:'grassy_terrain',name:'Grassy Terrain',type:'grass',cd:3,mana:30,target:'zone',zone:{shape:'burst',r:1,range:2,self:true},field:{heal:12.5,turns:2},
+        desc:'Escolha o centro de uma área 3×3 a até 2 quadrados da Sunflora: o campo fica verde por 2 turnos (a partir de agora). A Sunflora e seus aliados dentro dele recuperam 1/8 da vida máxima por turno. Não causa dano. Tipo grass. Recarga de 3 turnos.'},
+       {id:'energy_ball',name:'Energy Ball',type:'grass',dmg:'special',power:0.9,cd:2,mana:20,target:'enemy',sq:3,
+        buff:{spdef:{pct:-10,turns:2,chance:20}},
+        desc:'Arremessa uma bola de energia verde num adversário visível a até 3 quadrados: dano especial (90 de power) e 20% de chance de reduzir a Sp. Def dele em 10% por 2 turnos. Tipo grass. Recarga de 2 turnos.'}
+     ],
+     ult:[
+       {id:'leaf_storm',name:'Leaf Storm',type:'grass',dmg:'special',power:0.6,cd:5,mana:40,target:'zone',zone:{shape:'beam',len:6,wid:1,from:1},status:{bind:{turns:1,pct:6.25}},
+        desc:'Raízes avançam numa linha de 1×6 quadrados (8 direções). Quem for atingido recebe dano especial (60 de power) e fica preso por 1 turno: não pode se mover e perde 1/16 da vida máxima (as raízes sugam a vida). Tipo grass. Custo 40 de mana, recarga 5 turnos.'}
+     ]},
+   passiveHealAmp:{pct:30}},
   {key:"houndour",name:"Houndour",size:"small",types:['fire','dark'],cls:"dps",role:"agile",move:7,stats:[840,92,30,78,27,98],
    evo:[{name:"Houndoom",at:6,size:"medium",types:["fire","dark"]}],
    passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
-   skills:null},
+   skills:{
+     s1:[
+       {id:'ember',name:'Ember',type:'fire',dmg:'special',power:0.4,cd:1,mana:20,target:'enemy',sq:3,
+        status:{burn:{turns:2,pct:5,chance:20}},
+        desc:'Cospe uma bola de fogo num adversário visível a até 3 quadrados: dano especial (40 de power) e 20% de chance de causar Burn. Tipo fire. Recarga de 1 turno.'},
+       {id:'roar',name:'Roar',type:'normal',cd:2,mana:20,target:'enemy',sq:2,roar:true,push:2,
+        desc:'Um grito que força a troca. Em um MONSTRO a até 2 quadrados: todos os monstros daquele ponto somem e um novo bando é sorteado e nasce na hora (sem XP nem drops pelos antigos), mesmo sem ninguém ter se movido. Em um ADVERSÁRIO a até 2 quadrados: ele é empurrado 2 quadrados para trás. Não causa dano. Tipo normal. Recarga de 2 turnos.'}
+     ]}},
   {key:"beldum",name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,stats:[1500,66,90,56,81,30],
     evo:[{name:"Metang",at:6,size:"medium",types:["steel","psychic"], stats:[1200,95,120,100,115,75]},
         {name:"Metagross",at:12,size:"medium",types:["steel","psychic"], stats:[1600,125,150,135,150,90]}],
@@ -278,10 +359,30 @@ const HERO_DATA=[
         {name:"Torterra",at:12,size:"medium",types:["grass","ground"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
-   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:3,stats:[840,92,30,78,27,98],
+   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,stats:[840,92,30,78,27,98],
     evo:[{name:"Pangoro",at:6,size:"medium",types:["fighting","dark"]}],
-   passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
-   skills:null},
+   passive:["Move Boost","Se o Pangoro se mover entre 6 e 7 quadrados no turno, ganha +10% de Atk físico por 1 turno (o turno seguinte)."],
+   passiveMove:{name:'Move Boost',min:6,max:7,pct:10,turns:1},
+   skills:{
+     s1:[
+       {id:'work_up',name:'Work Up',type:'normal',cd:3,mana:10,target:'self',
+        selfBuff:{atk:{pct:15,turns:2},spatk:{pct:15,turns:2}},
+        desc:'Não causa dano. O Pangoro se empolga e aumenta o próprio Atk e Sp.Atk em 15% por 2 turnos. Recarga de 3 turnos.'},
+       {id:'close_combat',name:'Close Combat',type:'fighting',dmg:'physical',power:1.2,cd:1,mana:20,target:'enemy',sq:1,
+        selfBuff:{def:{pct:-10,turns:1},spdef:{pct:-10,turns:1}},
+        desc:'Golpe físico muito forte (120 de power) num adversário em um quadrado adjacente. Em troca, o Pangoro perde 10% de Defesa e de Sp.Def por 1 turno. Recarga de 1 turno.'}
+     ],
+     s2:[
+       {id:'detect',name:'Detect',type:'fighting',cd:3,mana:10,target:'zone',zone:{shape:'burst',r:1,range:99},scout:true,
+        desc:'Escolha QUALQUER quadrado do mapa: a área de 3×3 ao redor dele fica revelada (sem fog) por 1 turno, desde o momento em que o golpe é executado até o começo da resolução do turno seguinte. Depois a fog volta ao normal. Não causa dano. Recarga de 3 turnos.'},
+       {id:'brutal_swing',name:'Brutal Swing',type:'dark',power:0.6,cd:2,mana:20,target:'area',sq:2,
+        desc:'O Pangoro gira em torno de si mesmo: todos os adversários a até 2 quadrados dele, em qualquer direção, recebem dano físico (60 de power). Tipo dark. Recarga de 2 turnos.'}
+     ],
+     ult:[
+       {id:'storm_throw',name:'Storm Throw',type:'fighting',power:0.6,cd:5,mana:40,target:'enemy',sq:5,leap:true,multihit:[3,5],crit:50,
+        desc:'O Pangoro salta até um adversário visível a até 5 quadrados e termina colado nele. Em uma única resolução desfere de 3 a 5 socos, cada um com dano físico (60 de power) e 50% de chance de crítico. Tipo fighting. Custo 40 de mana, recarga de 5 turnos.'}
+     ]},
+   },
    {key:"magikarp",name:"Magikarp",size:"small",types:['water'],cls:"dps",role:"attacker",move:4,stats:[840,92,30,78,27,98],
     evo:[{name:"Gyarados",at:6,size:"large",types:["water","flying"]}],
    passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
@@ -301,10 +402,6 @@ const HERO_DATA=[
    skills:null},
    {key:"pikachu",name:"Pikachu",size:"small",types:['electric'],cls:"dps",role:"attacker",move:7,stats:[840,92,30,78,27,98],
     evo:[{name:"Raichu",at:6,size:"medium",types:["electric"]}],
-   passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
-   skills:null},
-   {key:"foongus",name:"Foongus",size:"small",types:['grass','poison'],cls:"suporter",role:"status",move:7,stats:[840,92,30,78,27,98],
-    evo:[{name:"Amoonguss",at:6,size:"medium",types:["grass","poison"]}],
    passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
    skills:null},
   /* >>> NOVAS CRIATURAS: coloque uma vírgula depois da chave acima (skills:null}) e cole a nova criatura logo aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
@@ -332,6 +429,7 @@ const ITEMS=[
 {id:'eject_button',name:'Eject Button',cat:'power',craft:true,price:380,sell:190,ab:'Eb',col:'#d9534f',use:true,cd:2,stats:{},desc:'Usável a cada 2 turnos: antes de se mover, o Pokémon anda até 2 quadrados para qualquer lado permitido (ainda na Action Phase, na hora). Depois você planeja o movimento normal a partir do novo quadrado.'},
 {id:'amulet_coin',name:'Amulet Coin',cat:'power',craft:true,price:380,sell:190,ab:'Ac',col:'#e0b84a',use:true,cd:4,gold:100,stats:{},desc:'Na Action Phase, sacrifica na hora UM monstro do quadrado onde o Pokémon está e o converte em 100 de gold (o monstro não dropa itens). Recarga de 4 turnos.'},
 {id:'assault_vest',name:'Assault Vest',cat:'power',craft:true,price:450,sell:225,ab:'Av',col:'#7a8fa8',use:false,stats:{flat:{hp:150},pct:{def:30,spdef:30}},desc:'Colete de armadura: +150 de HP e +30% de Def e Sp.Def.'},
+{id:'big_pearl',name:'Big Pearl',cat:'power',craft:true,price:400,sell:200,ab:'Bp',col:'#d9c7ff',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): teleporta o Pokémon para o quadrado exato de um aliado, em qualquer parte do mapa. Ataques que o adversário planejou contra ele são transferidos para um monstro do quadrado do atacante ou cancelados.'},
 /* >>> NOVOS ITENS: coloque uma vírgula depois da chave acima e cole o novo item aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
 ];
 /* ===== DROPS, RECEITAS E BAG =====
@@ -343,7 +441,15 @@ const DROP_ITEMS=[
 {id:'animal_fang',name:'Animal Fang',ab:'Af',col:'#d8d8e0',desc:'Presa afiada de um animal grande.'},
 {id:'grass_gem',name:'Grass Gem',ab:'Gg',col:'#4a8f4f',desc:'Gema verde das criaturas da selva.'},
 {id:'miracle_seed',name:'Miracle Seed',ab:'Ms',col:'#8a56c4',desc:'Semente rara de Gloom.'},
-{id:'sharp_beak',name:'Sharp Beak',ab:'Sf',col:'#9ec3ff',desc:'Bico de uma ave dos platôs altos.'}
+{id:'sharp_beak',name:'Sharp Beak',ab:'Sf',col:'#9ec3ff',desc:'Bico de uma ave dos platôs altos.'},
+{id:'mystic_water',name:'Mystic Water',ab:'Mw',col:'#4a8fd8',desc:'Gota rara dos Pokémon da Chuva.'},
+{id:'never_melt_ice',name:'Never-Melt Ice',ab:'Ni',col:'#9fe3ff',desc:'Gelo que nunca derrete, da Neve.'},
+{id:'soft_sand',name:'Soft Sand',ab:'Ss',col:'#d8c07a',desc:'Areia fina da Tempestade de Areia.'},
+{id:'moon_shard',name:'Moon Shard',ab:'Mo',col:'#6f7fd8',desc:'Fragmento lunar dos Pokémon da Noite.'},
+{id:'sun_shard',name:'Sun Shard',ab:'Su',col:'#ffb13b',desc:'Fragmento solar dos Pokémon do Sol.'},
+{id:'magnet',name:'Magnet',ab:'Mg',col:'#c0c8d8',desc:'Ímã dos Pokémon do Magnetismo.'},
+{id:'wind_feather',name:'Wind Feather',ab:'Wf',col:'#b7e3d8',desc:'Pena leve dos Pokémon da Ventania.'},
+{id:'poison_barb',name:'Poison Barb',ab:'Pb',col:'#a33ea1',desc:'Espinho venenoso do Gás Tóxico.'},
 /* >>> NOVOS DROPS: vírgula na linha acima e cole aqui (veja o GUIA_ASSETS.md) */
 ];
 const RECIPES=[
@@ -351,6 +457,7 @@ const RECIPES=[
 {id:'eject_button',name:'Eject Button',price:50,ab:'Eb',col:'#d9534f',result:'eject_button',needs:{sharp_beak:3,animal_fang:1}},
 {id:'amulet_coin',name:'Amulet Coin',price:50,ab:'Ac',col:'#e0b84a',result:'amulet_coin',needs:{rat_fang:3,grass_gem:2,animal_fang:1}},   // receita de teste (drops aleatórios): troque as necessidades quando quiser
 {id:'assault_vest',name:'Assault Vest',price:50,ab:'Av',col:'#7a8fa8',result:'assault_vest',needs:{sharp_beak:2,animal_fang:2,rat_fang:2}},   // receita de teste (drops aleatórios): troque quando quiser
+{id:'big_pearl',name:'Big Pearl',price:50,ab:'Bp',col:'#d9c7ff',result:'big_pearl',needs:{mystic_water:2,animal_fang:2,sharp_beak:1}},   // usa drop de CLIMA (Chuva): troque quando quiser
 /* >>> NOVAS RECEITAS: vírgula na linha acima e cole aqui */
 ];
 
