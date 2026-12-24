@@ -62,7 +62,10 @@ const ART={
   mimikyu:[{sprite:'sprites/mimikyu.png',face:'l',card:'heroes/mimikyu_card.png',icon:'heroes/mimikyu_icon.png'}],
   pikachu:[{sprite:'sprites/pikachu.png',face:'l',card:'heroes/pikachu_card.png',icon:'heroes/pikachu_icon.png'},
            {sprite:'sprites/raichu.png',face:'l',card:'heroes/raichu_card.png',icon:'heroes/raichu_icon.png'},
-          ],        
+          ],
+  foongus:[{sprite:'sprites/foongus.png',face:'l',card:'heroes/foongus_card.png',icon:'heroes/foongus_icon.png'},
+           {sprite:'sprites/amoonguss.png',face:'l',card:'heroes/amoonguss_card.png',icon:'heroes/amoonguss_icon.png'},
+          ],                 
   /* >>> NOVA CRIATURA: copie uma linha acima, troque a chave e os nomes dos arquivos */
 };
 

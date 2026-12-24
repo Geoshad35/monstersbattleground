@@ -303,6 +303,10 @@ const HERO_DATA=[
     evo:[{name:"Raichu",at:6,size:"medium",types:["electric"]}],
    passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
    skills:null},
+   {key:"foongus",name:"Foongus",size:"small",types:['grass','poison'],cls:"suporter",role:"status",move:7,stats:[840,92,30,78,27,98],
+    evo:[{name:"Amoonguss",at:6,size:"medium",types:["grass","poison"]}],
+   passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
+   skills:null},
   /* >>> NOVAS CRIATURAS: coloque uma vírgula depois da chave acima (skills:null}) e cole a nova criatura logo aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
 ];
 
