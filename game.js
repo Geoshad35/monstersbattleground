@@ -335,7 +335,7 @@ const hideItip=()=>{$('#itip').style.display='none'};
 let shopOpen=false;
 const shopOK=()=>{const k=selTok();return !!k&&k.node===BASE[k.team]};
 let shopCat='initial';
-function renderShop(){const k=selTok(),p=$('#shop');if(!shopOpen||!k||k.node!==0){p.style.display='none';return}
+function renderShop(){const k=selTok(),p=$('#shop');if(!shopOpen||!k||k.node!==BASE[k.team]){p.style.display='none';return}
   p.style.display='flex';const its=ITEMS.filter(i=>i.cat===shopCat&&!i.craft),rcs=shopCat==='power'?RECIPES:[];
   p.innerHTML=`<div class="sh"><span>Loja · ${HN(k)}</span><button id="shx" aria-label="Fechar">×</button></div><div class="sg"><span class="coin">${coinHtml(coins.me)}</span><small>${k.items.filter(Boolean).length}/6 itens</small></div><div class="tabs">${ITEM_CATS.map(c=>`<button class="tab${c.id===shopCat?' on':''}" data-c="${c.id}">${c.name}</button>`).join('')}</div><div class="sl"><div class="ig">${its.length?its.map(it=>`<div class="sq${coins.me<it.price?' off':''}" data-id="${it.id}">${it.img?`<img src="${it.img}" alt="${it.name}">`:`<b>${it.ab}</b>`}</div>`).join(''):(rcs.length?'':'<div class="empty">Em breve: itens mais fortes e mais caros.</div>')}${rcs.map(r=>`<div class="sq rcp${coins.me<r.price||bagHas(r.id)?' off':''}" data-rid="${r.id}">${r.img?`<img src="${r.img}" alt="${r.name}">`:`<b>${r.ab}</b>`}<i class="rtag">R</i></div>`).join('')}</div></div>`;
   $('#shx').onclick=closeShop;p.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{shopCat=b.dataset.c;renderShop()});
