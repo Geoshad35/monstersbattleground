@@ -816,7 +816,7 @@ async function resolveTurn0(){if(PH!=='action')return;if(ONLINE)SEEDR((NETSEED+t
   if(ONLINE)SEEDR((NETSEED+turnN*7919+13)>>>0);TOK.forEach(k=>{k.plan={mv:null,atk:null,buffs:[],items:[]}});if(!ONLINE)aiPlan();updateCards();
   PH='banner';BPH='action';$('#tn').textContent=`Turno ${turnN}`;setPhaseUI();refreshAll();renderPlan();renderFog();updateNav();renderSlots();renderLogPanel();
   await banner('Action Phase');PH='action';phaseT=TURN.actionSecs;setPhaseUI();showPicks();renderPlan();renderPreview();toast(`Turno ${turnN} · Action Phase`)}
-function testEnemy(same){const k=selTok();if(!k)return toast('Selecione um herói para posicionar o inimigo de teste');
+function testEnemy(same){if(ONLINE)return toast('Este botão de teste só funciona offline (ele dessincronizaria a partida online)');const k=selTok();if(!k)return toast('Selecione um herói para posicionar o inimigo de teste');
   const al=TOK.filter(o=>o.team==='r'&&!o.dead);if(!al.length)return toast('Sem inimigos vivos');
   const near=bfs(k.node,1),en=al.find(o=>near[o.node]===undefined)||al[0],nb=[...ADJ[k.node]].filter(openK);
   en.node=same||!nb.length?k.node:nb[Math.floor(Math.random()*nb.length)];en.inBase=false;layout();renderFog();toast(`${HN(en)} (inimigo) posicionado ${same?'no mesmo ponto de':'ao lado de'} ${HN(k)}`)}
@@ -1500,7 +1500,7 @@ function showPicks(){if(PICKING)return;if(EVOING){EVOCHAIN.then(showPicks);retur
     box.style.display='flex';
     box.querySelectorAll('.pk-c').forEach(b=>b.onclick=()=>{k.pick[s]=+b.dataset.j;i++;step()})};
   step()}
-$('#testLv').onclick=()=>{const k=selTok();if(!k)return toast('Selecione um herói');if(PH!=='action')return toast('Aguarde a fase de ação');if(k.level>=XP.maxLevel)return toast('Nível máximo');grantXp(k,xpNeed(k.level)-k.xp);refreshAll();showPicks()};
+$('#testLv').onclick=()=>{const k=selTok();if(!k)return toast('Selecione um herói');if(PH!=='action')return toast('Aguarde a fase de ação');if(k.level>=XP.maxLevel)return toast('Nível máximo');if(ONLINE)INST.push({t:'lv',h:k.hero.id});grantXp(k,xpNeed(k.level)-k.xp);refreshAll();showPicks()};
 
 
 // ---------- bloqueio de zoom do navegador ----------
@@ -1529,6 +1529,7 @@ function applyOpp(pk){OPPORD=pk.ord||[];
   /* ações instantâneas do adversário (Awakening, Antidote, Amulet Coin, Eject Button): refeitas aqui, em silêncio, na mesma ordem em que ele as fez */
   OPPQ=true;try{for(const e of (pk.inst||[])){const k=TOK.find(o=>o.team===OPP&&!o.clone&&o.hero.id===e.h);if(!k)continue;
     if(e.t==='use'){k.items[e.i]=e.it;execUse(k,e.i,e.q);k.items[e.i]=null}
+    else if(e.t==='lv'){if(k.level<XP.maxLevel)grantXp(k,xpNeed(k.level)-k.xp);refreshAll()}
     else if(e.t==='eject'){k.node=e.node;k.inBase=false;k.itemCd=k.itemCd||{};k.itemCd.eject_button=e.cd;layout();renderFog()}}}finally{OPPQ=false}
   coins.ai=pk.coins;
   for(const h of pk.h){const k=TOK.find(o=>o.team===OPP&&!o.clone&&o.hero.id===h.id);if(!k)continue;k.items=h.items;k.pend=h.pend||{};k.pick=h.pick||{};
