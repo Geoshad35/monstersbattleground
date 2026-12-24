@@ -197,8 +197,8 @@ const HERO_DATA=[
        /* skill 2 do Blastoise completa (Aqua Ring + Liquidation) */
      ],
      ult:[
-       {id:'hydro_pump',name:'Hydro Pump',type:'water',dmg:'special',power:1.1,cd:5,mana:40,target:'zone',zone:{shape:'beam',len:5,wid:2,from:3},push:4,fx:'hydro_pump',
-        desc:'Dispara um jato de água numa área de 5 quadrados de comprimento por 2 de largura, que começa a 3 quadrados do Blastoise, na direção que você escolher no mapa. Todos os adversários na área levam dano e são empurrados 4 quadrados para longe do Blastoise. Recarga de 5 turnos.'}
+       {id:'hydro_pump',name:'Hydro Pump',type:'water',dmg:'special',power:1.1,cd:5,mana:40,target:'zone',zone:{shape:'beam',len:5,wid:2,from:1},push:4,fx:'hydro_pump',
+        desc:'Dispara um jato de água numa área de 5 quadrados de comprimento por 2 de largura, colada no Blastoise, na direção que você escolher no mapa (igual ao Solar Beam). Todos os adversários na área levam dano e são empurrados 4 quadrados para longe do Blastoise. Recarga de 5 turnos.'}
      ]
    }},
   {key:"charmander",name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,stats:[920,108,30,92,27,62],

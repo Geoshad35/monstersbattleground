@@ -101,23 +101,8 @@ const FX_FILES={
       SKILL_BASIC_SCALE (logo abaixo) ajusta o ícone do ataque básico (alvo), igual para todos.
       Escreva o id do golpe e o arquivo: o id é o campo  id:'...'  do golpe em data.js */
 const SKILL_BASIC_SCALE=1;
-const SKILL_IMAGES={
-  flamethrower:'skills/flamethrower.png',
-  slash:'skills/slash.png',
-  fire_spin:'skills/fire_spin.png',
-  dragon_breath:'skills/dragon_breath.png',
-  seismic_toss:'skills/seismic_toss.png',
-  tail_whip:'skills/tail_whip.png',
-  bubblebeam:'skills/bubblebeam.png',
-  aqua_ring:'skills/aqua_ring.png',
-  liquidation:'skills/liquidation.png',
-  hydro_pump:'skills/hydro_pump.png',
-  magical_leaf:'skills/magical_leaf.png',
-  sleep_powder:'skills/sleep_powder.png',
-  sludge_wave:'skills/sludge_wave.png',
-  seed_bomb:'skills/seed_bomb.png',
-  solar_beam:'skills/solar_beam.png',
-};
+/* (imagens de skills removidas: o botão do golpe usa a cor do TIPO e o nome; só a pasta fx/ permanece) */
+
 
 /* 4) IMAGEM DO ITEM  ->  pasta items/   (PNG transparente 64x64). Os 10 itens iniciais já têm imagem embutida */
 const ITEM_IMAGES={
@@ -178,9 +163,8 @@ const MONSTER_ART={
       if(a.sprite)jobs.push(ld(a.sprite).then(im=>{if(im){const o={src:a.sprite,w:im.naturalWidth,h:im.naturalHeight,face:a.face||'r'};if(j===0)HSPR[h.id]=o;else f.spr=o;changed=true}}));
       if(a.card)jobs.push(ld(a.card).then(im=>{if(im){if(j===0)h.full=a.card;else f.full=a.card;changed=true}}));
       if(a.icon)jobs.push(ld(a.icon).then(im=>{if(im){if(j===0)h.img=a.icon;else f.img=a.icon;changed=true}}))})});
-  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
+  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
   Object.keys(MONSTER_ART).forEach(id=>jobs.push(ld(MONSTER_ART[id]).then(im=>{if(im){MONIMGS[id]=MONSTER_ART[id];changed=true}})));
-  Object.keys(SKILL_IMAGES).forEach(id=>{const e=SKILL_IMAGES[id],f=typeof e==='string'?e:e.file;if(e.scale)SKSCALE[id]=e.scale;jobs.push(ld(f).then(im=>{if(im){SKICON[id]=f;changed=true}}))});
   if(typeof SKILL_BASIC_SCALE==='number')SKSCALE.basic=SKILL_BASIC_SCALE;
   Object.keys(ITEM_IMAGES).forEach(id=>{const it=ITEMS.find(x=>x.id===id);if(it)jobs.push(ld(ITEM_IMAGES[id]).then(im=>{if(im){it.img=ITEM_IMAGES[id];changed=true}}))});
   DROP_ITEMS.forEach(it=>{const f=DROP_IMAGES[it.id];if(f)jobs.push(ld(f).then(im=>{if(im){it.img=f;changed=true}}))});
