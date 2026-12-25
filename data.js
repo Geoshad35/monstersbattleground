@@ -72,6 +72,7 @@ const TOKEN_SIZES={small:TOKEN_SIZE,medium:160,large:190};   // categorias: cada
 const DMG_SCALE=5;        // multiplicador global de dano (ajuste de balanceamento)
 
 /* Turnos: Action Phase (planejamento) -> Resolution Phase (resolução com log) */
+const ITEM_SLOTS=4;   // itens por Pokémon (teste temporário: 4 em vez de 6)
 const TURN={actionSecs:90,stepMs:650,oppDelay:1200,bannerMs:1000,heroMs:1000};   // heroMs: pausa extra (ms) depois da ação de cada herói na resolução   // 1:30 de ação; pausa entre passos; espera simulada do adversário
 const MAP_RASTER=1.5;                                   // otimização: o terreno do mapa vira uma imagem fixa nessa escala (1.5 = nítida e leve; 2 = mais nítida com zoom, mais pesada; 0 = desliga e usa o vetor)
 /* RELEVO DO MAPA (só na selva; lanes, rio e bases são sempre planos). Platô = alto (+1), baixada = baixo (-1).
@@ -102,7 +103,7 @@ const MONSTER={hpGrowth:.18,atkGrowth:.14,xpGrowth:.20,   // crescimento por ní
   defGrowth:.10,     // crescimento de Def e Sp.Def por nível do monstro
   turnsPerLevel:3,   // a cada 3 turnos os monstros sobem 1 nível
   count:[2,4],       // (reserva) usado só se countByTurn não cobrir o turno
-  countByTurn:[{to:5,c:[1,2]},{to:20,c:[2,3]},{to:9999,c:[3,4]}],   // total de monstros por ponto conforme o turno: T1-5 = 1 a 2, T6-20 = 2 a 3, T21+ = 3 a 4 (a chance de cada tipo/raro não muda)
+  countByTurn:[{to:10,c:[1,2]},{to:20,c:[2,3]},{to:9999,c:[3,4]}],   // total de monstros por ponto conforme o turno: T1-10 = 1 a 2, T11-20 = 2 a 3, T21+ = 3 a 4 (a chance de cada tipo/raro não muda)
   zoneCount:{},      // (opcional) total por zona, ex.: {jungle:[3,5]} (zonas: lane, river, jungle)
   zoneLevel:{highground:1},      // (opcional) níveis extras por zona, ex.: {jungle:2} = monstros da selva nascem 2 níveis acima
   skillChance:.5,    // chance de o monstro usar uma skill (se tiver alguma liberada e fora de recarga) em vez do ataque básico
@@ -134,14 +135,14 @@ const MONSTER_TYPES={
   /* ===== MONSTROS DE CLIMA (wx:'id do clima' em WEATHERS): só nascem na selva plana do triângulo com aquele clima ativo; nunca nos bandos normais ===== */
   poliwag:{wx:'rain',name:'Poliwag',types:['water'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'mystic_water',qty:[1],chance:.7}]},
   poliwhirl:{wx:'rain',name:'Poliwhirl',types:['water'],size:'medium',hp:205,atk:17,spatk:21,xp:140,gold:[35,55],chance:.25,drops:[{id:'mystic_water',qty:[1,2],chance:.8}],skills:[{at:3,id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:.9,cd:2}]},
-  snorunt:{wx:'snow',name:'Snorunt',types:['ice'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'never_melt_ice',qty:[1],chance:.7}]},
-  glalie:{wx:'snow',name:'Glalie',types:['ice'],size:'medium',hp:215,atk:18,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'never_melt_ice',qty:[1,2],chance:.8}],skills:[{at:3,id:'icy_wind',name:'Icy Wind',type:'ice',dmg:'special',power:.9,cd:2}]},
-  sandshrew:{wx:'sandstorm',name:'Sandshrew',types:['ground'],hp:115,atk:10,xp:55,gold:[16,26],drops:[{id:'soft_sand',qty:[1],chance:.7}]},
-  sandslash:{wx:'sandstorm',name:'Sandslash',types:['ground'],size:'medium',hp:225,atk:19,xp:140,gold:[35,55],chance:.25,drops:[{id:'soft_sand',qty:[1,2],chance:.8}],skills:[{at:3,id:'sand_tomb',name:'Sand Tomb',type:'ground',power:.9,cd:2}]},
-  hoothoot:{wx:'night',name:'Hoothoot',types:['normal','flying'],hp:105,atk:9,spatk:10,xp:55,gold:[16,26],drops:[{id:'moon_shard',qty:[1],chance:.7}]},
-  noctowl:{wx:'night',name:'Noctowl',types:['normal','flying'],size:'medium',hp:210,atk:16,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'moon_shard',qty:[1,2],chance:.8}],skills:[{at:3,id:'night_shade',name:'Night Shade',type:'ghost',dmg:'special',power:.9,cd:2}]},
-  sunkern:{wx:'sun',name:'Sunkern',types:['grass'],hp:100,atk:8,spatk:12,xp:55,gold:[16,26],drops:[{id:'sun_shard',qty:[1],chance:.7}]},
-  sunflora:{wx:'sun',name:'Sunflora',types:['grass'],size:'medium',hp:205,atk:15,spatk:22,xp:140,gold:[35,55],chance:.25,drops:[{id:'sun_shard',qty:[1,2],chance:.8}],skills:[{at:3,id:'solar_flare',name:'Solar Flare',type:'fire',dmg:'special',power:.9,cd:2}]},
+  snom:{wx:'snow',name:'Snom',types:['ice','bug'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'comet_shard',qty:[1],chance:.7}],skills:[{at:1,id:'powder_snow',name:'Powder Snow',type:'ice',dmg:'special',power:0.4,cd:2}]},
+  frosmoth:{wx:'snow',name:'Frosmoth',types:['ice','bug'],size:'medium',hp:210,atk:16,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'ice_stone',qty:[1,2],chance:.35}],skills:[{at:1,id:'powder_snow',name:'Powder Snow',type:'ice',dmg:'special',power:0.4,cd:2}]},
+  geodude:{wx:'sandstorm',name:'Geodude',types:['rock','ground'],hp:105,atk:11,spatk:9,xp:55,gold:[16,26],drops:[{id:'smooth_rock',qty:[1],chance:.7}],skills:[{at:1,id:'rock_throw',name:'Rock Throw',type:'rock',power:0.55,cd:2}]},
+  graveler:{wx:'sandstorm',name:'Graveler',types:['rock','ground'],size:'medium',hp:210,atk:20,spatk:16,xp:140,gold:[35,55],chance:.25,drops:[{id:'hard_stone',qty:[1,2],chance:.35}],skills:[{at:1,id:'rock_throw',name:'Rock Throw',type:'rock',power:0.55,cd:2}]},
+  alolan_rattata:{wx:'night',name:'Alolan Rattata',types:['normal','dark'],hp:105,atk:11,spatk:9,xp:55,gold:[16,26],drops:[{id:'darkinium',qty:[1],chance:.7}],skills:[{at:1,id:'bite',name:'Bite',type:'dark',power:0.6,cd:2}]},
+  alolan_raticate:{wx:'night',name:'Alolan Raticate',types:['normal','dark'],size:'medium',hp:210,atk:20,spatk:16,xp:140,gold:[35,55],chance:.25,drops:[{id:'dark_gem',qty:[1,2],chance:.35}],skills:[{at:1,id:'bite',name:'Bite',type:'dark',power:0.6,cd:2}]},
+  bellsprout:{wx:'sun',name:'Bellsprout',types:['grass','poison'],hp:105,atk:11,spatk:9,xp:55,gold:[16,26],drops:[{id:'green_petal',qty:[1],chance:.7}],skills:[{at:1,id:'razor_leaf',name:'Razor Leaf',type:'grass',power:0.55,cd:2}]},
+  weepinbell:{wx:'sun',name:'Weepinbell',types:['grass','poison'],size:'medium',hp:210,atk:20,spatk:16,xp:140,gold:[35,55],chance:.25,drops:[{id:'aguav_berry',qty:[1,2],chance:.35}],skills:[{at:1,id:'razor_leaf',name:'Razor Leaf',type:'grass',power:0.55,cd:2}]},
   magnemite:{wx:'magnetism',name:'Magnemite',types:['electric','steel'],hp:105,atk:8,spatk:12,xp:55,gold:[16,26],drops:[{id:'magnet',qty:[1],chance:.7}]},
   magneton:{wx:'magnetism',name:'Magneton',types:['electric','steel'],size:'medium',hp:215,atk:15,spatk:22,xp:140,gold:[35,55],chance:.25,drops:[{id:'magnet',qty:[1,2],chance:.8}],skills:[{at:3,id:'thunder_wave_m',name:'Spark',type:'electric',dmg:'special',power:.9,cd:2}]},
   taillow:{wx:'wind',name:'Taillow',types:['normal','flying'],hp:100,atk:10,xp:55,gold:[16,26],drops:[{id:'wind_feather',qty:[1],chance:.7}]},
@@ -151,14 +152,14 @@ const MONSTER_TYPES={
   /* ----- monstros de clima do PLATÔ (highground) dentro do triângulo com clima: wz:'highground' (os sem wz são da selva plana) ----- */
   psyduck:{wx:'rain',wz:'highground',name:'Psyduck',types:['water'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'mystic_water',qty:[1,2],chance:.8}]},
   golduck:{wx:'rain',wz:'highground',name:'Golduck',types:['water'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'mystic_water',qty:[2,3],chance:.9}],skills:[{at:3,id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:1,cd:2}]},
-  swinub:{wx:'snow',wz:'highground',name:'Swinub',types:['ice', 'ground'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'never_melt_ice',qty:[1,2],chance:.8}]},
-  piloswine:{wx:'snow',wz:'highground',name:'Piloswine',types:['ice', 'ground'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'never_melt_ice',qty:[2,3],chance:.9}],skills:[{at:3,id:'avalanche',name:'Avalanche',type:'ice',dmg:'special',power:1,cd:2}]},
-  trapinch:{wx:'sandstorm',wz:'highground',name:'Trapinch',types:['ground'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'soft_sand',qty:[1,2],chance:.8}]},
-  vibrava:{wx:'sandstorm',wz:'highground',name:'Vibrava',types:['ground'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'soft_sand',qty:[2,3],chance:.9}],skills:[{at:3,id:'sand_tomb_h',name:'Sand Tomb',type:'ground',dmg:'special',power:1,cd:2}]},
-  gastly:{wx:'night',wz:'highground',name:'Gastly',types:['ghost', 'poison'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'moon_shard',qty:[1,2],chance:.8}]},
-  haunter:{wx:'night',wz:'highground',name:'Haunter',types:['ghost', 'poison'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'moon_shard',qty:[2,3],chance:.9}],skills:[{at:3,id:'shadow_ball',name:'Shadow Ball',type:'ghost',dmg:'special',power:1,cd:2}]},
-  ponyta:{wx:'sun',wz:'highground',name:'Ponyta',types:['fire'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'sun_shard',qty:[1,2],chance:.8}]},
-  rapidash:{wx:'sun',wz:'highground',name:'Rapidash',types:['fire'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'sun_shard',qty:[2,3],chance:.9}],skills:[{at:3,id:'flame_wheel',name:'Flame Wheel',type:'fire',dmg:'special',power:1,cd:2}]},
+  smoochum:{wx:'snow',wz:'highground',name:'Smoochum',types:['ice','psychic'],hp:135,atk:12,spatk:14,xp:75,gold:[22,34],drops:[{id:'comet_shard',qty:[1,2],chance:.7}],skills:[{at:1,id:'powder_snow',name:'Powder Snow',type:'ice',dmg:'special',power:0.4,cd:2}]},
+  jynx:{wx:'snow',wz:'highground',name:'Jynx',types:['ice','psychic'],size:'medium',hp:270,atk:21,spatk:25,xp:180,gold:[48,72],chance:.25,drops:[{id:'ice_stone',qty:[2,3],chance:.35}],skills:[{at:1,id:'powder_snow',name:'Powder Snow',type:'ice',dmg:'special',power:0.4,cd:2}]},
+  archen:{wx:'sandstorm',wz:'highground',name:'Archen',types:['rock','flying'],hp:135,atk:14,spatk:12,xp:75,gold:[22,34],drops:[{id:'smooth_rock',qty:[1,2],chance:.7}],skills:[{at:1,id:'rock_throw',name:'Rock Throw',type:'rock',power:0.55,cd:2}]},
+  archeops:{wx:'sandstorm',wz:'highground',name:'Archeops',types:['rock','flying'],size:'medium',hp:270,atk:25,spatk:21,xp:180,gold:[48,72],chance:.25,drops:[{id:'hard_stone',qty:[2,3],chance:.35}],skills:[{at:1,id:'rock_throw',name:'Rock Throw',type:'rock',power:0.55,cd:2}]},
+  nickit:{wx:'night',wz:'highground',name:'Nickit',types:['dark'],hp:135,atk:14,spatk:12,xp:75,gold:[22,34],drops:[{id:'darkinium',qty:[1,2],chance:.7}],skills:[{at:1,id:'bite',name:'Bite',type:'dark',power:0.6,cd:2}]},
+  thievul:{wx:'night',wz:'highground',name:'Thievul',types:['dark'],size:'medium',hp:270,atk:25,spatk:21,xp:180,gold:[48,72],chance:.25,drops:[{id:'dark_gem',qty:[2,3],chance:.35}],skills:[{at:1,id:'bite',name:'Bite',type:'dark',power:0.6,cd:2}]},
+  shroomish:{wx:'sun',wz:'highground',name:'Shroomish',types:['grass'],hp:135,atk:14,spatk:12,xp:75,gold:[22,34],drops:[{id:'green_petal',qty:[1,2],chance:.7}],skills:[{at:1,id:'razor_leaf',name:'Razor Leaf',type:'grass',power:0.55,cd:2}]},
+  breloom:{wx:'sun',wz:'highground',name:'Breloom',types:['grass','fighting'],size:'medium',hp:270,atk:25,spatk:21,xp:180,gold:[48,72],chance:.25,drops:[{id:'aguav_berry',qty:[2,3],chance:.35}],skills:[{at:1,id:'razor_leaf',name:'Razor Leaf',type:'grass',power:0.55,cd:2}]},
   voltorb:{wx:'magnetism',wz:'highground',name:'Voltorb',types:['electric'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'magnet',qty:[1,2],chance:.8}]},
   electrode:{wx:'magnetism',wz:'highground',name:'Electrode',types:['electric'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'magnet',qty:[2,3],chance:.9}],skills:[{at:3,id:'spark_h',name:'Spark',type:'electric',dmg:'special',power:1,cd:2}]},
   wingull:{wx:'wind',wz:'highground',name:'Wingull',types:['water', 'flying'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'wind_feather',qty:[1,2],chance:.8}]},
@@ -240,7 +241,7 @@ const HERO_DATA=[
         selfBuff:{def:{pct:20,turns:1}},
         allyBuff:{range:1,buff:{def:{pct:5,turns:1}}},   // aliados no mesmo quadrado ou a até 1 quadrado de distância também ganham Def (mude o pct para alterar)
         desc:'Não causa dano. Balança a cauda e aumenta a própria Defesa em 20% por 1 turno. Aliados no mesmo quadrado ou a até 1 quadrado de distância também recebem +5% de Defesa por 1 turno.'},
-       {id:'bite',name:'Bite',type:'dark',power:0.6,cd:1,mana:20,target:'enemy',sq:1,
+       {id:'bite',name:'Bite',type:'dark',power:0.6,cd:1,mana:20,target:'enemy',sq:1,fx:'bite',
         desc:'Mordida em um adversário colado em você (corpo a corpo): dano físico (Atk), 60 de power. Tipo dark. Recarga de 1 turno.'}
      ],
      s2:[
@@ -337,7 +338,7 @@ const HERO_DATA=[
    passiveHealAmp:{pct:30}},
   {key:"houndour",name:"Houndour",size:"small",types:['fire','dark'],cls:"dps",role:"agile",move:7,stats:[840,92,30,78,27,98],
    evo:[{name:"Houndoom",at:6,size:"medium",types:["fire","dark"]}],
-   passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
+   passive:["Anger","Cada ataque básico do Houndoom tem 30% de chance de garantir que o primeiro golpe do turno seguinte (inclusive skills) seja crítico."],
    skills:{
      s1:[
        {id:'ember',name:'Ember',type:'fire',dmg:'special',power:0.4,cd:1,mana:20,target:'enemy',sq:3,
@@ -345,7 +346,19 @@ const HERO_DATA=[
         desc:'Cospe uma bola de fogo num adversário visível a até 3 quadrados: dano especial (40 de power) e 20% de chance de causar Burn. Tipo fire. Recarga de 1 turno.'},
        {id:'roar',name:'Roar',type:'normal',cd:2,mana:20,target:'enemy',sq:2,roar:true,push:2,
         desc:'Um grito que força a troca. Em um MONSTRO a até 2 quadrados: todos os monstros daquele ponto somem e um novo bando é sorteado e nasce na hora (sem XP nem drops pelos antigos), mesmo sem ninguém ter se movido. Em um ADVERSÁRIO a até 2 quadrados: ele é empurrado 2 quadrados para trás. Não causa dano. Tipo normal. Recarga de 2 turnos.'}
-     ]}},
+     ],
+     s2:[
+       {id:'fire_fang',name:'Fire Fang',type:'fire',power:0.65,cd:2,mana:20,target:'enemy',sq:2,
+        status:{burn:{turns:2,pct:5,chance:30}},
+        desc:'Mordida de fogo em um adversário visível a até 2 quadrados: dano físico (Atk), 65 de power, 30% de chance de causar Burn. Tipo fire. Recarga de 2 turnos.'},
+       {id:'dark_pulse',name:'Dark Pulse',type:'dark',dmg:'special',power:0.8,cd:2,mana:25,target:'zone',zone:{shape:'beam',len:3,widths:[1,3,5],from:1},distMult:[0.5,0.75,1],
+        desc:'Pulso sombrio numa área em cone que se alarga, 3 linhas de profundidade com 1, 3 e 5 quadrados de largura (8 direções). Quanto mais perto do Houndoom, menor o dano: 1º quadrado 50%, 2º quadrado 75%, 3º quadrado 100% (80 de power, especial). Acerta todos na área (inclusive monstros). Tipo dark. Recarga de 2 turnos.'}
+     ],
+     ult:[
+       {id:'flare_blitz',name:'Flare Blitz',type:'fire',cd:5,mana:40,target:'enemy',sq:5,leap:true,arena:{turns:3,atk:15,crit:20,barrier:1.2},
+        desc:'O Houndoom marca um adversário (herói) a até 5 quadrados, corre até ele e cria uma ARENA de fogo de 2 quadrados (um dele, um do alvo) por 3 turnos. Dentro dela o Houndoom tem +15% de Atk e +20% de crítico. Ninguém de fora entra na arena nem usa cura/buff nos dois. O alvo que sair pela barreira sofre dano de fogo (120 de power) e Burn (100%). O Houndoom pode sair quando quiser, mas perde os buffs e a arena acaba. Tipo fire. Custo 40 de mana, recarga 5 turnos.'}
+     ]},
+   passiveAnger:{chance:30}},
   {key:"beldum",name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,stats:[1500,66,90,56,81,30],
     evo:[{name:"Metang",at:6,size:"medium",types:["steel","psychic"], stats:[1200,95,120,100,115,75]},
         {name:"Metagross",at:12,size:"medium",types:["steel","psychic"], stats:[1600,125,150,135,150,90]}],
@@ -447,6 +460,14 @@ const DROP_ITEMS=[
 {id:'soft_sand',name:'Soft Sand',ab:'Ss',col:'#d8c07a',desc:'Areia fina da Tempestade de Areia.'},
 {id:'moon_shard',name:'Moon Shard',ab:'Mo',col:'#6f7fd8',desc:'Fragmento lunar dos Pokémon da Noite.'},
 {id:'sun_shard',name:'Sun Shard',ab:'Su',col:'#ffb13b',desc:'Fragmento solar dos Pokémon do Sol.'},
+{id:'green_petal',name:'Green Petal',ab:'Gp',col:'#6fcf5a',desc:'Pétala verde dos Pokémon planta do Sol.'},
+{id:'aguav_berry',name:'Aguav Berry',ab:'Ag',col:'#9bd04a',desc:'Fruta rara dos Pokémon planta do Sol.'},
+{id:'comet_shard',name:'Comet Shard',ab:'Cs',col:'#a8d8ff',desc:'Fragmento de cometa dos Pokémon gelados da Neve.'},
+{id:'ice_stone',name:'Ice Stone',ab:'Is',col:'#7fd0f0',desc:'Pedra de gelo rara dos Pokémon da Neve.'},
+{id:'darkinium',name:'Darkinium',ab:'Dk',col:'#6a5a8a',desc:'Minério sombrio dos Pokémon da Noite.'},
+{id:'dark_gem',name:'Dark Gem',ab:'Dg',col:'#4a3a6a',desc:'Gema sombria rara dos Pokémon da Noite.'},
+{id:'smooth_rock',name:'Smooth Rock',ab:'Sr',col:'#c9a86a',desc:'Rocha lisa dos Pokémon da Tempestade de Areia.'},
+{id:'hard_stone',name:'Hard Stone',ab:'Hs',col:'#a08a6a',desc:'Pedra dura rara dos Pokémon da Tempestade de Areia.'},
 {id:'magnet',name:'Magnet',ab:'Mg',col:'#c0c8d8',desc:'Ímã dos Pokémon do Magnetismo.'},
 {id:'wind_feather',name:'Wind Feather',ab:'Wf',col:'#b7e3d8',desc:'Pena leve dos Pokémon da Ventania.'},
 {id:'poison_barb',name:'Poison Barb',ab:'Pb',col:'#a33ea1',desc:'Espinho venenoso do Gás Tóxico.'},
