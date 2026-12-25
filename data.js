@@ -64,6 +64,7 @@ const STATS=[['HP','hp'],['Atk','atk'],['Def','def'],['Sp.Atk','spatk'],['Sp.Def
 const SKILL_DEMO=true;   // true = criaturas sem golpes recebem 2 opções de teste por slot ("Golpe Teste"), para testar a escolha de skills
 const MANA=60;            // mana máxima no nível 1
 const MANA_CFG={perLevel:10,regen:8};   // +10 de mana máxima por nível; regeneração por turno
+const SKILL_L15=15;   // nível em que o herói ganha a escolha OPCIONAL de uma 3ª skill (hero.skills.l15 = [opção A, opção B]): ela substitui a Skill 1 ou a Skill 2, ou pode ser ignorada
 const SKILL_UNLOCK={s1:3,s2:6,ult:12};    // nível mínimo de cada skill (Atk Basic: nível 1)
 const RESPAWN={levelsPerTurn:5};        // turnos de respawn = ceil(nível / 5): 1-5 = 1 turno, 6-10 = 2...
 const AI={buyChance:.7,retreatHp:.35};  // IA do adversário (compra de itens e recuo com pouca vida)
@@ -126,12 +127,12 @@ const MONSTER_TYPES={
     skills:[{at:1,id:'psystrike',name:'Psystrike',type:'psychic',dmg:'special',power:1.4,cd:2},{at:1,id:'shadow_ball',name:'Shadow Ball',type:'ghost',dmg:'special',power:1,cd:1}]},
   rattata:{name:'Rattata',types:['normal'],hp:75,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6}]},
   zigzagoon:{name:'Zigzagoon',types:['normal'],hp:90,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6}]},
-  raticate:{name:'Raticate',types:['normal'],size:'medium',hp:170,atk:15,xp:110,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35}]},
-  linoone:{name:'Linoone',types:['normal'],size:'medium',hp:190,atk:17,xp:120,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35}]},
+  raticate:{name:'Raticate',types:['normal'],size:'medium',hp:170,atk:15,xp:110,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35}],skills:[{at:1,id:'hyper_fang',name:'Hyper Fang',type:'normal',power:0.6,cd:2}]},
+  linoone:{name:'Linoone',types:['normal'],size:'medium',hp:190,atk:17,xp:120,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35}],skills:[{at:1,id:'slash',name:'Slash',type:'normal',power:0.6,cd:2}]},
   oddish:{name:'Oddish',types:['grass','poison'],hp:95,atk:8,spatk:10,xp:45,gold:[12,22],zones:['jungle'],drops:[{id:'grass_gem',qty:[1],chance:.7}]},                           // comum, só nasce na selva
   pidove:{name:'Pidove',types:['normal','flying'],hp:85,atk:9,xp:50,gold:[14,24],zones:['highground'],drops:[{id:'sharp_beak',qty:[1],chance:.7}]},                                    // ave comum, SÓ nasce nos platôs altos
-  tranquill:{name:'Tranquill',types:['normal','flying'],size:'medium',hp:175,atk:17,xp:130,gold:[30,48],chance:.25,zones:['highground'],drops:[{id:'sharp_beak',qty:[2],chance:.8}]},   // 25% por vaga, só nos platôs
-  gloom:{name:'Gloom',types:['grass','poison'],size:'medium',hp:185,atk:15,spatk:19,xp:125,gold:[28,45],chance:.2,zones:['jungle'],drops:[{id:'grass_gem',qty:[1,2],chance:.7},{id:'miracle_seed',qty:1,chance:.4}]},   // 20% por vaga, só na selva
+  tranquill:{name:'Tranquill',types:['normal','flying'],size:'medium',hp:175,atk:17,xp:130,gold:[30,48],chance:.25,zones:['highground'],drops:[{id:'sharp_beak',qty:[2],chance:.8}],skills:[{at:1,id:'aerial_ace',name:'Aerial Ace',type:'flying',power:0.55,cd:2}]},   // 25% por vaga, só nos platôs
+  gloom:{name:'Gloom',types:['grass','poison'],size:'medium',hp:185,atk:15,spatk:19,xp:125,gold:[28,45],chance:.2,zones:['jungle'],drops:[{id:'grass_gem',qty:[1,2],chance:.7},{id:'miracle_seed',qty:1,chance:.4}],skills:[{at:1,id:'acid',name:'Acid',type:'poison',dmg:'special',power:0.5,cd:2}]},   // 20% por vaga, só na selva
   /* ===== MONSTROS DE CLIMA (wx:'id do clima' em WEATHERS): só nascem na selva plana do triângulo com aquele clima ativo; nunca nos bandos normais ===== */
   psyduck:{wx:'rain',name:'Psyduck',types:['water'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'water_gem',qty:[1],chance:.7}],skills:[{at:1,id:'water_gun',name:'Water Gun',type:'water',dmg:'special',power:0.4,cd:2}]},
   golduck:{wx:'rain',name:'Golduck',types:['water'],size:'medium',hp:210,atk:16,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'water_stone',qty:[1,2],chance:.35}],skills:[{at:1,id:'water_gun',name:'Water Gun',type:'water',dmg:'special',power:0.4,cd:2}]},
@@ -145,8 +146,8 @@ const MONSTER_TYPES={
   weepinbell:{wx:'sun',name:'Weepinbell',types:['grass','poison'],size:'medium',hp:210,atk:20,spatk:16,xp:140,gold:[35,55],chance:.25,drops:[{id:'aguav_berry',qty:[1,2],chance:.35}],skills:[{at:1,id:'razor_leaf',name:'Razor Leaf',type:'grass',power:0.55,cd:2}]},
   magnemite:{wx:'magnetism',name:'Magnemite',types:['steel','electric'],hp:105,atk:9,spatk:11,xp:55,gold:[16,26],drops:[{id:'wacan_berry',qty:[1],chance:.7}],skills:[{at:1,id:'thunder_shock',name:'Thunder Shock',type:'electric',dmg:'special',power:0.4,cd:2}]},
   magneton:{wx:'magnetism',name:'Magneton',types:['steel','electric'],size:'medium',hp:210,atk:16,spatk:20,xp:140,gold:[35,55],chance:.25,drops:[{id:'electrium',qty:[1,2],chance:.35}],skills:[{at:1,id:'thunder_shock',name:'Thunder Shock',type:'electric',dmg:'special',power:0.4,cd:2}]},
-  taillow:{wx:'wind',name:'Taillow',types:['normal','flying'],hp:100,atk:10,xp:55,gold:[16,26],drops:[{id:'wind_feather',qty:[1],chance:.7}]},
-  swellow:{wx:'wind',name:'Swellow',types:['normal','flying'],size:'medium',hp:200,atk:19,xp:140,gold:[35,55],chance:.25,drops:[{id:'wind_feather',qty:[1,2],chance:.8}],skills:[{at:3,id:'aerial_ace',name:'Aerial Ace',type:'flying',power:.9,cd:2}]},
+  taillow:{wx:'wind',name:'Taillow',types:['normal','flying'],hp:100,atk:10,xp:55,gold:[16,26],drops:[{id:'silver_wing',qty:[1],chance:.7}]},
+  swellow:{wx:'wind',name:'Swellow',types:['normal','flying'],size:'medium',hp:200,atk:19,xp:140,gold:[35,55],chance:.25,drops:[{id:'flyinium',qty:[1,2],chance:.35}],skills:[{at:3,id:'wing_attack',name:'Wing Attack',type:'flying',power:.6,cd:2}]},
   ekans:{wx:'toxic',name:'Ekans',types:['poison'],hp:105,atk:11,spatk:9,xp:55,gold:[16,26],drops:[{id:'toxic_orb',qty:[1],chance:.7}],skills:[{at:1,id:'poison_tail',name:'Poison Tail',type:'poison',power:0.55,cd:2}]},
   arbok:{wx:'toxic',name:'Arbok',types:['poison'],size:'medium',hp:210,atk:20,spatk:16,xp:140,gold:[35,55],chance:.25,drops:[{id:'black_sludge',qty:[1,2],chance:.35}],skills:[{at:1,id:'poison_tail',name:'Poison Tail',type:'poison',power:0.55,cd:2}]},
   /* ----- monstros de clima do PLATÔ (highground) dentro do triângulo com clima: wz:'highground' (os sem wz são da selva plana) ----- */
@@ -162,8 +163,8 @@ const MONSTER_TYPES={
   breloom:{wx:'sun',wz:'highground',name:'Breloom',types:['grass','fighting'],size:'medium',hp:270,atk:25,spatk:21,xp:180,gold:[48,72],chance:.25,drops:[{id:'aguav_berry',qty:[2,3],chance:.35}],skills:[{at:1,id:'razor_leaf',name:'Razor Leaf',type:'grass',power:0.55,cd:2}]},
   blitzle:{wx:'magnetism',wz:'highground',name:'Blitzle',types:['electric'],hp:135,atk:12,spatk:14,xp:75,gold:[22,34],drops:[{id:'wacan_berry',qty:[1,2],chance:.7}],skills:[{at:1,id:'thunder_shock',name:'Thunder Shock',type:'electric',dmg:'special',power:0.4,cd:2}]},
   zebstrika:{wx:'magnetism',wz:'highground',name:'Zebstrika',types:['electric'],size:'medium',hp:270,atk:21,spatk:25,xp:180,gold:[48,72],chance:.25,drops:[{id:'electrium',qty:[2,3],chance:.35}],skills:[{at:1,id:'thunder_shock',name:'Thunder Shock',type:'electric',dmg:'special',power:0.4,cd:2}]},
-  wingull:{wx:'wind',wz:'highground',name:'Wingull',types:['water', 'flying'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'wind_feather',qty:[1,2],chance:.8}]},
-  pelipper:{wx:'wind',wz:'highground',name:'Pelipper',types:['water', 'flying'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'wind_feather',qty:[2,3],chance:.9}],skills:[{at:3,id:'air_cutter',name:'Air Cutter',type:'flying',dmg:'special',power:1,cd:2}]},
+  wingull:{wx:'wind',wz:'highground',name:'Wingull',types:['water', 'flying'],hp:135,atk:12,spatk:13,xp:75,gold:[22,34],drops:[{id:'silver_wing',qty:[1,2],chance:.7}]},
+  pelipper:{wx:'wind',wz:'highground',name:'Pelipper',types:['water', 'flying'],size:'medium',hp:270,atk:22,spatk:24,xp:180,gold:[48,72],chance:.25,drops:[{id:'flyinium',qty:[2,3],chance:.35}],skills:[{at:3,id:'wing_attack',name:'Wing Attack',type:'flying',power:.6,cd:2}]},
   trubbish:{wx:'toxic',wz:'highground',name:'Trubbish',types:['poison'],hp:135,atk:14,spatk:12,xp:75,gold:[22,34],drops:[{id:'toxic_orb',qty:[1,2],chance:.7}],skills:[{at:1,id:'poison_tail',name:'Poison Tail',type:'poison',power:0.55,cd:2}]},
   garbodor:{wx:'toxic',wz:'highground',name:'Garbodor',types:['poison'],size:'medium',hp:270,atk:25,spatk:21,xp:180,gold:[48,72],chance:.25,drops:[{id:'black_sludge',qty:[2,3],chance:.35}],skills:[{at:1,id:'poison_tail',name:'Poison Tail',type:'poison',power:0.55,cd:2}]},
   shelmet:{wx:'swarm',name:'Shelmet',types:['bug'],hp:105,atk:11,spatk:9,xp:55,gold:[16,26],drops:[{id:'silver_powder',qty:[1],chance:.7}],skills:[{at:1,id:'struggle_bug',name:'Struggle Bug',type:'bug',power:0.5,cd:2}]},
@@ -506,6 +507,8 @@ const DROP_ITEMS=[
 {id:'tanga_berry',name:'Tanga Berry',ab:'Tb',col:'#8fd04a',desc:'Fruta rara dos Pokémon do Enxame.'},
 {id:'magnet',name:'Magnet',ab:'Mg',col:'#c0c8d8',desc:'Ímã dos Pokémon do Magnetismo.'},
 {id:'wind_feather',name:'Wind Feather',ab:'Wf',col:'#b7e3d8',desc:'Pena leve dos Pokémon da Ventania.'},
+{id:'silver_wing',name:'Silver Wing',ab:'Sw',col:'#c8d4e8',desc:'Pena prateada dos Pokémon da Ventania.'},
+{id:'flyinium',name:'Flyinium',ab:'Fl',col:'#8fb0ff',desc:'Minério aéreo raro dos Pokémon da Ventania.'},
 {id:'poison_barb',name:'Poison Barb',ab:'Pb',col:'#a33ea1',desc:'Espinho venenoso do Gás Tóxico.'},
 /* >>> NOVOS DROPS: vírgula na linha acima e cole aqui (veja o GUIA_ASSETS.md) */
 ];

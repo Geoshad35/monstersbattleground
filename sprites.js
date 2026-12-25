@@ -161,6 +161,8 @@ const DROP_IMAGES={
    sun_shard:'drops/sun_shard.png',
    magnet:'drops/magnet.png',
    wind_feather:'drops/wind_feather.png',
+   silver_wing:'drops/silver_wing.png',
+   flyinium:'drops/flyinium.png',
    poison_barb:'drops/poison_barb.png',
 };
 
@@ -219,6 +221,9 @@ const MONSTER_ART={
 
 (function(){
   const by={};HEROES.forEach(h=>by[h.key]=h);let changed=false;
+  /* caixa visível (alpha>8) do desenho, em frações 0..1 [x0,y0,x1,y1]; o jogo usa isso para esticar só a parte desenhada sobre a área da skill (ignora bordas transparentes) */
+  const alphaBox=im=>{try{const W=Math.min(256,im.naturalWidth),H=Math.min(256,im.naturalHeight),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(d[(j*W+i)*4+3]>8){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+    return x1<0?null:[x0/W,y0/H,(x1+1)/W,(y1+1)/H]}catch(e){return null}};
   const ld=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
   const jobs=[];
   Object.keys(ART).forEach(key=>{const h=by[key];if(!h){console.warn('ART: criatura "'+key+'" não existe em data.js');return}
@@ -226,7 +231,7 @@ const MONSTER_ART={
       if(a.sprite)jobs.push(ld(a.sprite).then(im=>{if(im){const o={src:a.sprite,w:im.naturalWidth,h:im.naturalHeight,face:a.face||'r'};if(j===0)HSPR[h.id]=o;else f.spr=o;changed=true}}));
       if(a.card)jobs.push(ld(a.card).then(im=>{if(im){if(j===0)h.full=a.card;else f.full=a.card;changed=true}}));
       if(a.icon)jobs.push(ld(a.icon).then(im=>{if(im){if(j===0)h.img=a.icon;else f.img=a.icon;changed=true}}))})});
-  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
+  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;o.bb=alphaBox(im);(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
   Object.keys(MONSTER_ART).forEach(id=>jobs.push(ld(MONSTER_ART[id]).then(im=>{if(im){MONIMGS[id]=MONSTER_ART[id];changed=true}})));
   if(typeof SKILL_BASIC_SCALE==='number')SKSCALE.basic=SKILL_BASIC_SCALE;
   Object.keys(ITEM_IMAGES).forEach(id=>{const it=ITEMS.find(x=>x.id===id);if(it)jobs.push(ld(ITEM_IMAGES[id]).then(im=>{if(im){it.img=ITEM_IMAGES[id];changed=true}}))});

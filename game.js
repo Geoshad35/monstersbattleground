@@ -17,7 +17,7 @@ const demoSk=(ty)=>({
 const CLS_OLD={attacker:['dps','attacker'],agile:['dps','agile'],tanker:['support','tank'],suporter:['support','heal']};
 const HEROES=HERO_DATA.map((d,i)=>{const [cls,role]=CLS_OLD[d.cls]||[d.cls,d.role||''],st=a=>({hp:a[0],atk:a[1],def:a[2],spatk:a[3],spdef:a[4],spd:a[5]}),forms=[{name:d.name,at:1,move:d.move,size:d.size||'small',types:d.types||['normal'],st:st(d.stats)}];
   (d.evo||[]).forEach(e=>{const pf=forms[forms.length-1],p=pf.st;forms.push({name:e.name,at:e.at,move:e.move||pf.move,size:e.size||pf.size,types:e.types||pf.types,st:e.stats?st(e.stats):Object.fromEntries(Object.entries(p).map(([k,v])=>[k,Math.round(v*1.15)]))})});
-  const src=d.skills||(typeof SKILL_DEMO!=='undefined'&&SKILL_DEMO?demoSk(d.types||['normal']):null),sk={};['s1','s2','ult'].forEach(s=>{const v=src&&src[s];if(v)sk[s]=Array.isArray(v)?v:[v]});
+  const src=d.skills||(typeof SKILL_DEMO!=='undefined'&&SKILL_DEMO?demoSk(d.types||['normal']):null),sk={};['s1','s2','ult','l15'].forEach(s=>{const v=src&&src[s];if(v)sk[s]=Array.isArray(v)?v:[v]});
   return{id:i,key:d.key||d.name.toLowerCase(),name:d.name,cls,role:d.role||role,passive:d.passive,passiveFx:d.passiveFx||null,passiveHit:d.passiveHit||null,passiveMove:d.passiveMove||null,passiveHealAmp:d.passiveHealAmp||null,passiveAnger:d.passiveAnger||null,passiveDodge:d.passiveDodge||null,passiveKill:d.passiveKill||null,skills:sk,img:IMG[i]||PH_IMG(d.name,300,225),full:FULL[i]||PH_IMG(d.name,440,240),forms,level:1,xp:0,xpNext:100,move:d.move}});
 /* formas: forms[0] = inicial; cada forma evolui no nível "at". Arte: forms[0] usa h.img/h.full/HSPR; as demais vêm de ART (sprites.js) */
 const finArt=(h,k)=>formArt(h,h.forms.length-1,k),finName=h=>h.forms[h.forms.length-1].name;   // na SELEÇÃO mostra-se a forma final; na partida, a inicial
@@ -151,7 +151,7 @@ const MAPIMG=Object.assign({on:true,src:'mapa/terreno.webp',size:[2560,989],
     [[930,232],[1385,228],[1397,292],[1362,300],[1340,330],[1318,352],[1250,390],[1222,388],[1200,350],[1100,356],[1072,330],[1066,292],[930,288]],
     [[498,592],[565,552],[578,540],[636,540],[680,548],[680,628],[640,632],[498,630]],
     [[1888,385],[1945,378],[2052,386],[2060,425],[1992,430],[1982,482],[1925,482],[1890,458]],
-    [[1183,650],[1302,640],[1318,660],[1420,645],[1488,652],[1496,752],[1470,778],[1316,780],[1305,772],[1183,774]]],
+    [[1183,650],[1302,640],[1318,660],[1420,645],[1488,652],[1600,652],[1612,752],[1590,778],[1470,778],[1316,780],[1305,772],[1183,774]]],
   ramps:[[920,255],[1150,228],[1382,305],[468,607],[597,635],[1957,378],[2084,405],[1172,707],[1405,787],[1630,757]]   // centro de cada rampa de madeira (px)
 },typeof MAP_IMG!=='undefined'?MAP_IMG:{});
 MAPIMG.ok=false;
@@ -436,7 +436,8 @@ const hideMenu=()=>{$('#imenu').style.display='none'};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#imenu')&&!e.target.closest('.items'))hideMenu()});
 const NSV='http://www.w3.org/2000/svg';let tgt=null,turnN=1;
 /* skillOf(x,slot): x = token em partida (devolve o golpe ESCOLHIDO, ou null se ainda não escolheu) ou herói (draft: devolve a 1ª opção) */
-const skillOf=(x,s)=>{if(s==='basic')return SKILL_BASIC;const h=x.hero||x,o=h.skills&&h.skills[s];if(!o)return null;if(!x.hero||o.length===1)return o[0];const p=x.pick&&x.pick[s];return p==null?null:o[p]};
+const l15Of=x=>{const q=x.pick&&x.pick.l15;return q&&q!=='x'&&x.hero.skills.l15?q:null};   // escolha do nível 15 do token: {j:opção, s:'s1'|'s2'} ou null
+const skillOf=(x,s)=>{if(s==='basic')return SKILL_BASIC;const h=x.hero||x,o=h.skills&&h.skills[s];if(x.hero&&(s==='s1'||s==='s2')){const q=l15Of(x);if(q&&q.s===s&&h.skills.l15[q.j])return h.skills.l15[q.j]}if(!o)return null;if(!x.hero||o.length===1)return o[0];const p=x.pick&&x.pick[s];return p==null?null:o[p]};
 const cdSet=sk=>sk.cd?sk.cd+1:0;   // o turno em que a skill é usada não conta: 1 de recarga = bloqueada no próximo turno
 const TARGET_ICON='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><circle cx="32" cy="32" r="21"/><circle cx="32" cy="32" r="7" fill="#fff"/><path d="M32 4v12M32 48v12M4 32h12M48 32h12"/></g></svg>');   // ataque básico = alvo
 const SKICON={};   // id da skill -> imagem (arquivos skills/<id>.png, registrados em SKILL_IMAGES no sprites.js)
@@ -507,13 +508,14 @@ function playZoneFx(k,sk,aim){if(!sk.fx)return;const f=FX.attack[sk.fx],w=$('#wl
   const P=(r,c)=>{const id=CELL[Math.max(0,Math.min(FR-1,r))*FC+Math.max(0,Math.min(FC-1,c))];return id===null||id===undefined?[A.x,A.y]:[NODES[id].x,NODES[id].y]};
   if(Z.shape==='burst'){const C=NODES[aim],sz=(2*(Z.r||1)+1)*Math.max(cw,ch);[['href',f.src],['x',C.x-sz/2],['y',C.y-sz/2],['width',sz],['height',sz]].forEach(([a,v])=>im.setAttribute(a,v))}
   else{const dr=aim[0],dc=aim[1];let a1=P(A.r+dr,A.c+dc),v=[a1[0]-A.x,a1[1]-A.y];if(!v[0]&&!v[1]){a1=P(A.r-dr,A.c-dc);v=[A.x-a1[0],A.y-a1[1]]}
-    const from=Z.from===undefined?1:Z.from,st=[A.x+v[0]*(from-.5),A.y+v[1]*(from-.5)],en=[A.x+v[0]*(from+Z.len-.5),A.y+v[1]*(from+Z.len-.5)],L=Math.hypot(en[0]-st[0],en[1]-st[1]),H=(Z.wid||1)*((dr&&dc)?Math.hypot(cw,ch)*.72:(dr?cw:ch))*(f.zoneH||1),ang=Math.atan2(v[1],v[0])*180/Math.PI,left=v[0]<-1;
+    const from=Z.from===undefined?1:Z.from,st=[A.x+v[0]*(from-.5),A.y+v[1]*(from-.5)],en=[A.x+v[0]*(from+Z.len-.5),A.y+v[1]*(from+Z.len-.5)],L=Math.hypot(en[0]-st[0],en[1]-st[1]),H=(Z.wid||Math.max(1,...(Z.widths||[1])))*((dr&&dc)?Math.hypot(cw,ch)*.72:(dr?cw:ch))*(f.zoneH||1),ang=Math.atan2(v[1],v[0])*180/Math.PI,left=v[0]<-1;
     /* o desenho aponta para a DIREITA (começa na esquerda). Indo para a esquerda ele é ESPELHADO (nunca de cabeça para baixo); nas outras direções só gira.
        O efeito "percorre" a área: uma máscara cresce do início ao fim nos primeiros ~45% da duração e a animação do arquivo toca por cima dela. */
     const g=document.createElementNS(NSV,'g'),cid='zc'+(++ZFXN),cp=document.createElementNS(NSV,'clipPath'),rc=document.createElementNS(NSV,'rect'),an=document.createElementNS(NSV,'animate'),ig=document.createElementNS(NSV,'g');
     g.setAttribute('transform',`translate(${st[0]} ${st[1]}) rotate(${left?ang-180:ang}) scale(${left?-1:1},1)`);cp.id=cid;[['x',0],['y',-H/2],['width',0],['height',H]].forEach(([a,b])=>rc.setAttribute(a,b));
     [['attributeName','width'],['from',0],['to',L],['dur',Math.max(.15,Math.min(.6,(f.ms||900)*.45/1000))+'s'],['fill','freeze'],['begin','indefinite']].forEach(([a,b])=>an.setAttribute(a,b));rc.append(an);cp.append(rc);
-    [['href',f.src],['x',0],['y',-H/2],['width',L],['height',H]].forEach(([a,b])=>im.setAttribute(a,b));ig.setAttribute('clip-path',`url(#${cid})`);ig.append(im);g.append(cp,ig);g.style.pointerEvents='none';w.append(g);
+    const bb=f.bb&&(f.bb[2]-f.bb[0])>.05&&(f.bb[3]-f.bb[1])>.05?f.bb:[0,0,1,1],bw=bb[2]-bb[0],bh=bb[3]-bb[1];   /* a parte DESENHADA do efeito ocupa a área inteira (L x H), sem as bordas transparentes do arquivo */
+    [['href',f.src],['x',-bb[0]*L/bw],['y',-H/2-bb[1]*H/bh],['width',L/bw],['height',H/bh],['preserveAspectRatio','none']].forEach(([a,b])=>im.setAttribute(a,b));ig.setAttribute('clip-path',`url(#${cid})`);ig.append(im);g.append(cp,ig);g.style.pointerEvents='none';w.append(g);
     try{an.beginElement()}catch(e){rc.setAttribute('width',L)}setTimeout(()=>g.remove(),(f.ms||900)+200);return}
   im.style.pointerEvents='none';w.append(im);setTimeout(()=>im.remove(),(f.ms||900)+200)}
 const stV=(k,key)=>{if(k.mon)return key==='atk'?k.atk:key==='spatk'?k.spatk:key==='def'?k.def:key==='spdef'?k.spdef:0;if(k.tower)return 0;const B=bon(k);return(lvStat(k.hero,key,k.level)+B.flat[key])*(1+(B.pct[key]||0)/100)};
@@ -526,7 +528,7 @@ const stabOf=(a,sk)=>sk&&sk.type&&typesOf(a).includes(sk.type)?STAB_BONUS:1;   /
    dos slots indicados (e só dos tipos em types, se informado) sobe bonus%. Vale para todas as formas da criatura. */
 function passiveBoost(a,sk){const P=a.hero&&a.hero.passiveFx;if(!P||!sk||a.mon||a.tower)return 1;if(hpCur(a)/hpMax(a)>P.below/100)return 1;
   if(sk.id==='basic')return P.basic?1+P.bonus/100:1;
-  const slot=['s1','s2','ult'].find(s=>(a.hero.skills[s]||[]).includes(sk));if(!slot||!(P.slots||[]).includes(slot))return 1;
+  const slot=['s1','s2','ult'].find(s=>skillOf(a,s)===sk);if(!slot||!(P.slots||[]).includes(slot))return 1;
   return !P.types||P.types.includes(sk.type)?1+P.bonus/100:1}
 const dmgCalc=(a,t,m,sk)=>{const sp=!!(sk&&sk.dmg==='special'),em=typeMult(sk,t);if(em===0)return 0;return Math.max(1,Math.round(stV(a,sp?'spatk':'atk')*m*DMG_SCALE*stabOf(a,sk)*passiveBoost(a,sk)*em*(t.marked?1.1:1)*elevMult(a,t)*(1-Math.min(.6,(sp?stV(t,'spdef'):defVal(t))/100))))};
 /* NÚMEROS FLUTUANTES (dano, cura, status): cada alvo tem uma fila; um texto novo só nasce FXGAP ms depois do anterior, então eles sobem e somem um de cada vez em vez de se sobrepor */
@@ -1629,12 +1631,18 @@ async function playEvo(k,of){
   }finally{if(!applied)applyEvo(k);ov.remove();if(tray)tray.style.visibility=''}}
 // ---------- escolha de golpes ao liberar o slot ----------
 let PICKING=false;
-const pendingPicks=k=>['s1','s2','ult'].filter(s=>{const o=k.hero.skills[s];return o&&o.length>1&&k.level>=(SKILL_UNLOCK[s]||1)&&k.pick[s]==null});
-const autoPick=k=>pendingPicks(k).forEach(s=>{k.pick[s]=Math.floor(Math.random()*k.hero.skills[s].length)});
+const pendingPicks=k=>['s1','s2','ult','l15'].filter(s=>{const o=k.hero.skills[s];if(s==='l15')return o&&o.length>0&&k.level>=SKILL_L15&&k.pick.l15==null;return o&&o.length>1&&k.level>=(SKILL_UNLOCK[s]||1)&&k.pick[s]==null});
+const autoPick=k=>pendingPicks(k).forEach(s=>{if(s==='l15')k.pick.l15={j:Math.floor(Math.random()*k.hero.skills.l15.length),s:Math.random()<.5?'s1':'s2'};else k.pick[s]=Math.floor(Math.random()*k.hero.skills[s].length)});
 function showPicks(){if(PICKING)return;if(EVOING){EVOCHAIN.then(showPicks);return}const q=[];TOK.filter(o=>o.team===ME&&!o.clone).forEach(k=>pendingPicks(k).forEach(s=>q.push([k,s])));if(!q.length)return;
   PICKING=true;let i=0;const box=$('#pick');
   const step=()=>{if(i>=q.length){box.style.display='none';box.innerHTML='';PICKING=false;refreshAll();return}
     const [k,s]=q[i],opts=k.hero.skills[s];
+    if(s==='l15'){const cnt=q.length>1?` <b>(${i+1}/${q.length})</b>`:'',card=(sk,sl,j,cls)=>`<button class="pk-c ${cls||''}" data-j="${j}"><div class="pk-b">${sk?skTipHtml(sk,sl,k.hero,k):'<div class="sh"><div class="sn">Slot vazio</div><p>Ainda sem skill programada.</p></div>'}</div></button>`;
+      const pickOpt=()=>{box.innerHTML=`<div class="pk-w"><div class="pk-t">${HN(k)} · Nv ${k.level}</div><div class="pk-s">Skill extra do nível ${SKILL_L15}! Escolha uma das opções para <b>substituir a Skill 1 ou a Skill 2</b> — ou ignore e mantenha as skills atuais.${cnt}</div><div class="pk-o">`+opts.map((sk,j)=>card(sk,'s1',j)).join('')+`</div><div class="pk-x"><button class="pk-skip">Ignorar e manter minhas skills</button></div></div>`;
+        box.querySelectorAll('.pk-c').forEach(b=>b.onclick=()=>pickSlot(+b.dataset.j));box.querySelector('.pk-skip').onclick=()=>{k.pick.l15='x';i++;step()}};
+      const pickSlot=j=>{const nw=opts[j];box.innerHTML=`<div class="pk-w"><div class="pk-t">${HN(k)} · ${nw.name}</div><div class="pk-s">Qual skill vai ser <b>substituída</b> por ${nw.name}? (vale até o fim da partida)${cnt}</div><div class="pk-o">`+['s1','s2'].map(sl=>card(skillOf(k,sl),sl,sl==='s1'?1:2,'pk-rp')).join('')+`</div><div class="pk-x"><button class="pk-skip">‹ Voltar</button></div></div>`;
+        box.querySelectorAll('.pk-rp').forEach(b=>b.onclick=()=>{const sl=+b.dataset.j===1?'s1':'s2';k.pick.l15={j,s:sl};k.cd[sl]=0;i++;step()});box.querySelector('.pk-skip').onclick=pickOpt};
+      box.style.display='flex';pickOpt();return}
     box.innerHTML=`<div class="pk-w"><div class="pk-t">${HN(k)} · Nv ${k.level}</div><div class="pk-s">Escolha o golpe da ${s==='ult'?'Ultimate':'Skill '+s.slice(1)}. A escolha vale até o fim da partida.${q.length>1?` <b>(${i+1}/${q.length})</b>`:''}</div><div class="pk-o">`+
       opts.map((sk,j)=>{const im=skImg(sk,s);return `<button class="pk-c" data-j="${j}"><div class="pk-b">${skTipHtml(sk,s,k.hero,k)}</div></button>`}).join('')+`</div></div>`;
     box.style.display='flex';
