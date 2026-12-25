@@ -214,7 +214,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--brass);outline-
 #tray .card.sel{transform:translateY(-6px)}
 .tok{transform-box:fill-box;transform-origin:center}
 .cg{pointer-events:none;stroke:#fff;stroke-opacity:.9;stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:cgin .32s ease-out both}
-.cg.go{fill:#2fb4ff;fill-opacity:.38}.cg.no{fill:#ff8f1f;fill-opacity:.46;stroke-opacity:.7}
+.cg.go{fill:#2fb4ff;fill-opacity:.38}.cg.go.al{fill:#ffd21f;fill-opacity:.62;stroke:#fff3a8;stroke-opacity:.95;stroke-width:3}.cg.no{fill:#ff8f1f;fill-opacity:.46;stroke-opacity:.7}
 .cg.me{display:none}
 .cg.zn{fill:#ff5a3c;fill-opacity:.5;stroke:#ffd0a0;stroke-width:2.5;animation:none}
 .cg.hv{fill:#8fe0ff;fill-opacity:.7;stroke-width:3.5;animation:none}
@@ -595,6 +595,9 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .wx-ring{transform-box:fill-box;transform-origin:center;animation:wxring ease-out infinite}@keyframes wxring{from{transform:scale(.2);opacity:.8}to{transform:scale(3.4);opacity:0}}
 .wx-zap{animation:wxzap 5s steps(1) infinite}@keyframes wxzap{0%,92%{opacity:0}93%,96%{opacity:.95}97%,100%{opacity:0}}
 .wx-wind{animation:wxwind linear infinite}@keyframes wxwind{from{transform:translate(-160px,0)}to{transform:translate(340px,-10px)}}
+.si2{font-style:normal;cursor:help;margin-left:1px}#bntip{pointer-events:none}
+.foe{position:relative;flex:0 0 auto;min-width:200px;max-width:270px;display:flex;gap:8px;align-items:center;border:1px solid var(--cc,#c9503a);background:rgba(0,0,0,.4);border-radius:8px;padding:4px 22px 4px 6px;font-size:11px;color:#eee}.foe img{width:52px;height:52px;object-fit:contain;flex:0 0 auto}.foe .fi{display:flex;flex-direction:column;gap:2px;min-width:0}.foe .fi small{opacity:.8}.foe .hpb{height:6px;background:#06080b;border-radius:3px;overflow:hidden}.foe .hpb i{display:block;height:100%}.foe .ch{display:flex;flex-wrap:wrap;gap:3px}.foe .ch span{padding:0 5px;border-radius:9px;background:rgba(255,255,255,.12);font-size:10px;white-space:nowrap}.foe .ch .up{color:#8fe3a2}.foe .ch .dn{color:#ff9a9a}.foe .fx{position:absolute;top:1px;right:3px;background:none;border:0;color:#fff;cursor:pointer;font-size:15px;line-height:1}.tok.foe-sel{filter:drop-shadow(0 0 7px #ff5a4a)}
+.wx-bug{animation:wxbug ease-in-out infinite}@keyframes wxbug{0%{opacity:0;transform:translate(0,0)}25%{opacity:.9}60%{opacity:.8;transform:translate(14px,-9px)}100%{opacity:0;transform:translate(-10px,12px)}}
 .wx-rise{animation:wxrise ease-in infinite}@keyframes wxrise{from{transform:translateY(60px);opacity:.5}to{transform:translateY(-120px);opacity:0}}
 </style>
 </head>
