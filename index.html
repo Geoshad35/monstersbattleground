@@ -160,7 +160,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--brass);outline-
 .opp{position:relative}.stt{position:absolute;top:1px;right:3px;font-size:13px;line-height:1;z-index:3}.pf{position:relative}.pf .stt{font-size:10px;top:0;right:1px}
 .card .sts{position:absolute;top:3px;right:4px;font-size:13px;z-index:3;text-shadow:0 1px 2px #000;line-height:1}
 .ha{color:#7fd0ff;font-weight:700}.he{color:#ff6a5a;font-weight:700}
-.tok{transition:opacity .45s}.tok.clone{opacity:.82}.tok.sel .base{animation:pbase 1.2s ease-in-out infinite}@keyframes pbase{50%{stroke-width:8;fill-opacity:.65}}
+.tok{transition:opacity .45s}.tok.clone{opacity:.82}.tok.decoy{opacity:1}.tok.decoy.ghost{opacity:.78}.tok.sel .base{animation:pbase 1.2s ease-in-out infinite}@keyframes pbase{50%{stroke-width:8;fill-opacity:.65}}
 .twr.tg .twimg{filter:drop-shadow(0 0 8px #ff5a4a)}
 .tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--slate2)}
 .tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:6px 10px;font-size:14px;font-weight:700}.tab.on{color:var(--bone);border-color:var(--brass)}
@@ -179,6 +179,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--brass);outline-
 #tip img.sico{width:calc(var(--bs) * var(--is,1));height:calc(var(--bs) * var(--is,1));aspect-ratio:auto;object-fit:contain}
 #tip .tb{padding:11px 13px 13px;display:flex;flex-direction:column;gap:7px}
 #tip .tn{font-family:'Marcellus',serif;font-size:22px;line-height:1}
+#tip .trow{display:flex;align-items:center;justify-content:space-between;gap:10px}#tip .evbtn{background:#1b2535;color:#ffd27a;border:1px solid var(--brass);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}#tip .evbtn:hover{background:#26344b}.evpop{padding:10px 14px 8px;background:#0c1017;border:1px solid var(--brass);border-radius:3px}.evpop .evt{font-size:12px;color:#ffd27a;letter-spacing:.03em;margin-bottom:2px}
 #tip i{font-size:14px}#tip .tc{font-size:13px;font-weight:700;color:var(--cc)}
 #tip p{margin:0;font-size:14.5px;line-height:1.4;color:#c9c5b8}
 #tip .ps{padding:4px 0 0}#tip p.sty{font-size:12.5px;line-height:1.35}
@@ -360,10 +361,11 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--brass);outline-
 #tip{width:400px}
 .evo{display:flex;align-items:flex-start;justify-content:space-between;gap:0;padding:6px 0 4px}
 .ef{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:0 0 auto;text-align:center}
-.ei{height:70px;width:84px;display:grid;place-items:end center}#tip .ei img{width:auto;height:auto;max-width:84px;max-height:70px;aspect-ratio:auto;object-fit:contain}
+.ei{height:70px;width:84px;display:grid;place-items:end center}#tip .ei img,#stip .ei img{width:auto;height:auto;max-width:84px;max-height:70px;aspect-ratio:auto;object-fit:contain}
 .ef b{font-size:15px;color:#5ea2ff;font-weight:700;white-space:nowrap}.ef small{font-size:12px;color:var(--cc);font-weight:600}
 .ea{display:flex;flex-direction:column;align-items:center;gap:4px;color:#b9bec7;padding-top:30px;flex:1 1 0;min-width:0}.ea svg{width:48px;height:14px}.ea span{font-size:12.5px;color:#aeb4bd;white-space:nowrap}
 .skpair{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}#tip .skpair .skr{min-height:38px;flex:none}
+.l15row{margin:0 0 6px}.l15row small{display:block;font-size:11px;color:#ffd27a;margin:2px 0 4px;letter-spacing:.02em}.l15row .skrow{margin:0}#tip .l15row .skr{min-height:42px}.sk.jump{outline:3px solid #d77aff;outline-offset:-3px;box-shadow:0 0 14px #d77aff;animation:jmp 1.1s ease-in-out infinite}@keyframes jmp{50%{box-shadow:0 0 22px #f0b0ff}}.sk .mn.jp{background:#7a2fb0;color:#fff;font-size:10px;width:auto;padding:0 5px;border-radius:8px}
 #pick{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:rgba(2,4,8,.82);backdrop-filter:blur(3px)}
 .pk-w{width:min(980px,94vw);display:flex;flex-direction:column;align-items:center;gap:8px;max-height:94vh;overflow:auto}
 .pk-t{font-family:'Marcellus',serif;font-size:30px;color:#fff}.pk-s{color:#c9c5b8;font-size:16px;margin-bottom:10px;text-align:center}.pk-s b{color:#ffd27a}

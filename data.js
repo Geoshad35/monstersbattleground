@@ -64,8 +64,12 @@ const STATS=[['HP','hp'],['Atk','atk'],['Def','def'],['Sp.Atk','spatk'],['Sp.Def
 const SKILL_DEMO=true;   // true = criaturas sem golpes recebem 2 opções de teste por slot ("Golpe Teste"), para testar a escolha de skills
 const MANA=60;            // mana máxima no nível 1
 const MANA_CFG={perLevel:10,regen:8};   // +10 de mana máxima por nível; regeneração por turno
-const SKILL_L15=15;   // nível em que o herói ganha a escolha OPCIONAL de uma 3ª skill (hero.skills.l15 = [opção A, opção B]): ela substitui a Skill 1 ou a Skill 2, ou pode ser ignorada
-const SKILL_UNLOCK={s1:3,s2:6,ult:12};    // nível mínimo de cada skill (Atk Basic: nível 1)
+/* BASE STATS: em vez de `stats:[...]` a criatura (ou cada evolução) pode trazer `base:[HP,Atk,Def,SpAtk,SpDef,Speed]` = os Base Stats REAIS dos jogos Pokémon (ex.: Squirtle 44/48/65/50/64/43).
+   O jogo converte para os atributos da partida multiplicando por BASE_MULT (HP x20, Atk/Def/SpAtk/SpDef x1,5, Speed x1,4) — calibrado para dar quase os mesmos valores que já usávamos. Depois o nível sobe +12%/nível como sempre. */
+const BASE_MULT=[20,1.5,1.5,1.5,1.5,1.4];
+const fromBase=b=>b.map((v,i)=>Math.round(v*BASE_MULT[i]));
+const SKILL_L15=14;   // nível em que o herói ganha a escolha OPCIONAL de uma 3ª skill (hero.skills.l15 = [opção A, opção B]): ela substitui a Skill 1 ou a Skill 2, ou pode ser ignorada
+const SKILL_UNLOCK={s1:3,s2:6,ult:9};    // nível mínimo de cada skill (Atk Basic: nível 1)
 const RESPAWN={levelsPerTurn:5};        // turnos de respawn = ceil(nível / 5): 1-5 = 1 turno, 6-10 = 2...
 const AI={buyChance:.7,retreatHp:.35};  // IA do adversário (compra de itens e recuo com pouca vida)
 const TOKEN_SIZE=130;     // tamanho de referência (pequeno), em px do mapa (maior lado do sprite)
@@ -237,9 +241,9 @@ const SKILL_BASIC={id:'basic',name:'Atk Basic',cd:0,target:'enemy',power:1,   //
              (se o slot tiver 1 opção só, ela é automática). Campos de cada golpe: veja o GUIA_ASSETS.md.
              dmg:'special' no golpe = usa Sp.Atk/Sp.Def (sem isso o dano é físico: Atk/Def). type:'water' no golpe = tipo do golpe (efetividade e STAB). */
 const HERO_DATA=[
-    {key:"squirtle",name:"Squirtle",size:"small",types:['water'],cls:"support",role:"tank",move:4,stats:[900,70,95,75,90,60],
-   evo:[{name:"Wartortle",at:6,size:"medium",stats:[1200,95,120,100,115,75]},
-        {name:"Blastoise",at:12,size:"medium",stats:[1600,125,150,135,150,90]}],
+    {key:"squirtle",name:"Squirtle",size:"small",types:['water'],cls:"support",role:"tank",move:4,base:[44,48,65,50,64,43],
+   evo:[{name:"Wartortle",at:6,size:"medium",base:[59,63,80,65,80,58]},
+        {name:"Blastoise",at:9,size:"medium",base:[79,83,100,85,105,78]}],
    passive:["Protective Shell","Com 50% ou menos de HP, cada golpe recebido aumenta a própria Defesa em 5% (acumula até 15%). O bônus dura 1 turno e é renovado a cada novo golpe; se ninguém bater por um turno ele some. Se o HP passar de 50% ela não soma mais."],
    passiveHit:{below:50,stat:'def',pct:5,max:15,turns:1},
    skills:{
@@ -265,9 +269,9 @@ const HERO_DATA=[
         desc:'Dispara um jato de água numa área de 5 quadrados de comprimento por 2 de largura, colada no Blastoise, na direção que você escolher no mapa (igual ao Solar Beam). Todos os adversários na área levam dano e são empurrados 4 quadrados para longe do Blastoise. Recarga de 5 turnos.'}
      ]
    }},
-  {key:"charmander",name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,stats:[920,108,30,92,27,62],
-    evo:[{name:"Charmeleon",at:6,size:"medium",stats:[1000,95,120,100,115,75]},
-         {name:"Charizard",at:12,size:"medium",types:["fire","flying"],stats:[1600,125,150,135,150,90]}],
+  {key:"charmander",name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,base:[39,52,43,60,50,65],
+    evo:[{name:"Charmeleon",at:6,size:"medium",base:[58,64,58,80,65,80]},
+         {name:"Charizard",at:9,size:"medium",types:["fire","flying"],base:[78,84,78,109,85,100]}],
    passive:["Fire Booster","Com 50% ou menos de HP, o ataque básico e as skills do tipo Fire (exceto a ultimate) causam 50% a mais de dano."],
    passiveFx:{below:50,bonus:50,basic:true,slots:['s1','s2'],types:['fire']},
    skills:{
@@ -289,11 +293,19 @@ const HERO_DATA=[
      ult:[
        {id:'seismic_toss',name:'Seismic Toss',type:'fighting',power:3,cd:5,mana:40,target:'grab',sq:'move',killBuff:5,
         desc:'Voa até um adversário visível dentro da área de movimentação, sobe com ele e o arremessa no chão, causando dano massivo. Termina no quadrado adjacente mais próximo. Se derrubar o adversário, ganha +5% de Atk PERMANENTE (acumulativo, sem limite). Se não derrubar, não ganha nada. Recarga de 5 turnos.'}
+     ],
+     l15:[
+       {id:'thunder_punch',name:'Thunder Punch',type:'electric',power:0.75,cd:1,mana:20,target:'enemy',sq:1,
+        status:{para:{turns:[2,4],chance:20,miss:50}},
+        desc:'Um soco eletrizado num adversário adjacente (1 quadrado): dano físico (75 de power) e 20% de chance de deixá-lo paralisado. Tipo elétrico, então o Charizard não recebe STAB. Recarga de 1 turno.'},
+       {id:'overheat',name:'Overheat',type:'fire',dmg:'special',power:1.3,cd:3,mana:30,target:'zone',zone:{shape:'burst',r:1,range:3},
+        selfBuff:{spatk:{pct:-15,turns:2}},
+        desc:'Explosão flamejante numa área de 3×3 centrada num quadrado a até 3 de distância: todos os adversários na área levam dano especial (130 de power). O esforço custa caro: o Charizard perde 15% de Sp.Atk por 2 turnos. Tipo fire. Recarga de 3 turnos.'}
      ]
    }},
    {key:"bulbasaur",name:"Bulbasaur",size:"small",types:['grass', 'poison'],cls:"dps",role:"attacker",move:4,stats:[900,70,95,75,90,60],
    evo:[{name:"Ivysaur",at:6,size:"medium",types:["grass","poison"], stats:[1200,95,120,100,115,75]},
-        {name:"Venusaur",at:12,size:"medium",types:["grass","poison"], stats:[1600,125,150,135,150,90]}],
+        {name:"Venusaur",at:9,size:"medium",types:["grass","poison"], stats:[1600,125,150,135,150,90]}],
    passive:["Life Seed","Quando o Venusaur derrota um herói adversário, uma semente cai dele e vai direto ao Venusaur, restaurando 25% da vida máxima e 25% da mana máxima."],
    passiveKill:{name:'Life Seed',hpPct:25,spPct:25},
    skills:{
@@ -368,9 +380,17 @@ const HERO_DATA=[
    passiveAnger:{chance:30}},
   {key:"beldum",name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,stats:[1500,66,90,56,81,30],
     evo:[{name:"Metang",at:6,size:"medium",types:["steel","psychic"], stats:[1200,95,120,100,115,75]},
-        {name:"Metagross",at:12,size:"medium",types:["steel","psychic"], stats:[1600,125,150,135,150,90]}],
+        {name:"Metagross",at:9,size:"medium",types:["steel","psychic"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
-   skills:null},
+   skills:{
+     s1:[
+       {id:'metal_claw',name:'Metal Claw',type:'steel',power:0.5,cd:1,mana:20,target:'enemy',sq:1,
+        selfBuff:{atk:{pct:10,turns:1,chance:20}},
+        desc:'Golpe metálico num adversário adjacente (1 quadrado): dano físico (50 de power) e 20% de chance de aumentar o próprio Atk em 10% por 1 turno. Tipo steel. Recarga de 1 turno.'},
+       {id:'confusion',name:'Confusion',type:'psychic',dmg:'special',power:0.5,cd:3,mana:30,target:'decoy',sq:4,ttl:2,decoyStat:0.25,keepMove:true,
+        desc:'Lança uma CÓPIA do Metagross num quadrado a até 4 de distância (você ainda pode mover e usar itens no mesmo turno). A cópia fica 1 turno no mapa, com só 25% da vida, e não revela o mapa. Para o adversário ela é idêntica ao Metagross verdadeiro (só fica translúcida se os dois estiverem à vista). No turno seguinte, usar Confusion de novo (sem custo e sem esperar a recarga) faz o Metagross trocar de lugar com a cópia, sem gastar movimento (ele ainda pode andar depois), e quem estiver colado no ponto de chegada leva dano especial (50 de power). Se a cópia for abatida, o salto falha. Tipo psychic. Recarga de 3 turnos, que só começa a contar depois que a cópia some (salto, abatida ou fim do prazo).'}
+     ]
+   }},
   {key:"luvdisc",name:"Luvdisc",size:"small",types:['water'],cls:"support",role:"status",move:6,stats:[600,74,20,70,20,90],
    passive:["Fish Dodge","20% de chance de desviar de um golpe de outro herói (não vale para monstros): o golpe erra e o Luvdisc troca rapidamente de quadrado, para qualquer quadrado ao redor (1 de distância)."],
    passiveDodge:{chance:20},
@@ -397,7 +417,7 @@ const HERO_DATA=[
    }},
    {key:"turtwig",name:"Turtwig",size:"small",types:['grass'],cls:"suporter",role:"tank",move:3,stats:[1500,66,90,56,81,30],
     evo:[{name:"Grotle",at:6,size:"medium",types:["grass"], stats:[1200,95,120,100,115,75]},
-        {name:"Torterra",at:12,size:"medium",types:["grass","ground"], stats:[1600,125,150,135,150,90]}],
+        {name:"Torterra",at:9,size:"medium",types:["grass","ground"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
    {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,stats:[840,92,30,78,27,98],
@@ -430,12 +450,12 @@ const HERO_DATA=[
    skills:null},
    {key:"rookidee",name:"Rookidee",size:"small",types:['flying'],cls:"suporter",role:"tank",move:4,stats:[1500,66,90,56,81,30],
     evo:[{name:"Corvisquire",at:6,size:"medium",types:["flying"], stats:[1200,95,120,100,115,75]},
-        {name:"Corviknight",at:12,size:"medium",types:["flying","steel"], stats:[1600,125,150,135,150,90]}],
+        {name:"Corviknight",at:9,size:"medium",types:["flying","steel"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
    {key:"magby",name:"Magby",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,stats:[1500,66,90,56,81,30],
     evo:[{name:"Magmar",at:6,size:"medium",types:["fire"], stats:[1200,95,120,100,115,75]},
-        {name:"Magmortar",at:12,size:"medium",types:["fire"], stats:[1600,125,150,135,150,90]}],
+        {name:"Magmortar",at:9,size:"medium",types:["fire"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
    {key:"mimikyu",name:"Mimikyu",size:"small",types:['ghost','fairy'],cls:"dynamic",role:"allround",move:6,stats:[600,74,20,70,20,90],
