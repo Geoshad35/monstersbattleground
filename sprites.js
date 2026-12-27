@@ -103,7 +103,10 @@ const FX_FILES={
   thunder_punch:{file:'fx/thunder_punch.png',ms:600},
   overheat:{file:'fx/overheat.png',ms:900},
   parting_shot:{file:'fx/parting_shot.png',ms:700},
+  morning_sun:{file:'fx/morning_sun.png',ms:900},
+  dazzling_gleam:{file:'fx/dazzling_gleam.png',ms:700},
   drain_punch:{file:'fx/drain_punch.png',ms:600},
+  charm:{file:'fx/charm.png',ms:600},
   solar_beam:{file:'fx/solar_beam.png',ms:1000},   // golpe em ÁREA (zone): a imagem é esticada para cobrir a área inteira; desenhe apontando para a DIREITA, começando na esquerda (veja o guia)
 };
 
@@ -186,6 +189,19 @@ const DROP_IMAGES={
 /* 5) SPRITE DOS MONSTROS DO MAPA (MOBS)  ->  pasta mob/   (PNG transparente, desenho centralizado, ~ 144x108)
       A chave é o tipo do monstro em MONSTER_TYPES (data.js): rattata, oddish... Se o arquivo não existir, usa a imagem embutida.
       Novos monstros (selva, rio, platôs): crie o tipo em MONSTER_TYPES e registre o arquivo aqui. As criaturas dos HERÓIS continuam na pasta sprites/. */
+/* 4b) EFEITOS DE CAMPO (skills que deixam uma ÁREA no chão por vários turnos)  ->  pasta fxcampo/
+      Arquivo: fxcampo/<id da skill>.png — um TILE de 1 quadrado, que o jogo repete em CADA quadrado do campo, por cima da pintura colorida (a cor continua mostrando de quem é o campo).
+      O arquivo pode ser um APNG (PNG animado: já anima sozinho) ou uma folha de quadros (sheet:[colunas,linhas], ex.: [4,2] = 8 quadros em loop, ms = duração do ciclo).
+      Se o arquivo não existir, o campo continua só com a pintura colorida. Skills de campo: grassy_terrain (Sunflora), sludge_wave (Bulbasaur), flare_blitz (Houndoom: anel da arena; flare_blitz_inner = os 2 quadrados do duelo, opcional), frenzy_plant (Venusaur: área do tornado). */
+const FIELD_FX={
+  grassy_terrain:{file:'fxcampo/grassy_terrain.png',op:.85},
+  sludge_wave:{file:'fxcampo/sludge_wave.png',op:.85},
+  flare_blitz:{file:'fxcampo/flare_blitz.png',op:.9},
+  flare_blitz_inner:{file:'fxcampo/flare_blitz_inner.png',op:.8},
+  frenzy_plant:{file:'fxcampo/frenzy_plant.png',op:.85},
+  /* >>> NOVO CAMPO: cole uma linha aqui com o id da skill (e coloque o arquivo em fxcampo/) */
+};
+const FIELD_ART={};   // preenchido na carga: {id:{src,sheet,fw,fh,ms,op}} só para os arquivos que existem
 const MONSTER_ART={
   hitmonchan:'mob/hitmonchan.png',
   hitmonlee:'mob/hitmonlee.png',
@@ -236,6 +252,8 @@ const MONSTER_ART={
   spearow:'mob/spearow.png',
   fearow:'mob/fearow.png',
   mewtwo:'mob/mewtwo.png',       // chefe do rio
+  kyogre:'mob/kyogre.png',       // lendário do Team Kyogre (base azul): medium, nível 20 (condição de vitória)
+  groundon:'mob/groundon.png',   // lendário do Team Groundon (base vermelha)
 };
 
 (function(){
@@ -251,6 +269,7 @@ const MONSTER_ART={
       if(a.card)jobs.push(ld(a.card).then(im=>{if(im){if(j===0)h.full=a.card;else f.full=a.card;changed=true}}));
       if(a.icon)jobs.push(ld(a.icon).then(im=>{if(im){if(j===0)h.img=a.icon;else f.img=a.icon;changed=true}}))})});
   Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;o.bb=alphaBox(im);(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
+  Object.keys(FIELD_FX).forEach(id=>{const c=FIELD_FX[id];jobs.push(ld(c.file).then(im=>{if(im){const sh=c.sheet||null;FIELD_ART[id]={src:c.file,sheet:sh,fw:sh?Math.round(im.naturalWidth/sh[0]):0,fh:sh?Math.round(im.naturalHeight/sh[1]):0,ms:c.ms||1000,op:c.op===undefined?.85:c.op};changed=true}}))});
   Object.keys(MONSTER_ART).forEach(id=>jobs.push(ld(MONSTER_ART[id]).then(im=>{if(im){MONIMGS[id]=MONSTER_ART[id];changed=true}})));
   if(typeof SKILL_BASIC_SCALE==='number')SKSCALE.basic=SKILL_BASIC_SCALE;
   Object.keys(ITEM_IMAGES).forEach(id=>{const it=ITEMS.find(x=>x.id===id);if(it)jobs.push(ld(ITEM_IMAGES[id]).then(im=>{if(im){it.img=ITEM_IMAGES[id];changed=true}}))});

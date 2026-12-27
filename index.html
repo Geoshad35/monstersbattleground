@@ -625,6 +625,18 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #match #bottom{height:clamp(240px,31vh,268px)}
 .opp .ohp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .opp .ohp rect{filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+
+/* skills de nível 14 ao lado da ultimate (par vertical com o selo "Nv 14" no meio) e brilho de fundo na ultimate */
+#tip .skpair.l15p{gap:2px;align-items:stretch}.l15b{font-size:9px;font-weight:800;text-align:center;color:#ffd27a;letter-spacing:.04em;line-height:1;background:rgba(255,210,122,.12);border:1px solid rgba(255,210,122,.45);border-radius:6px;padding:2px 0}
+#tip .skr.ult,.sk.ult{outline:none}
+#tip .skr.ult,.sk.ult{box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -5px 7px rgba(0,0,0,.2),0 4px 0 var(--edge),0 0 16px 5px color-mix(in srgb,var(--bc,#f0b400) 75%,#fff),0 0 34px 10px color-mix(in srgb,var(--bc,#f0b400) 45%,transparent);animation:ultglow 1.8s ease-in-out infinite}
+@keyframes ultglow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+.sk.ult.cd,.sk.ult.lock{animation:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 4px 0 var(--edge)}
+#tip .skrow{gap:4px}#tip .skpair{width:56px}#tip .skr{min-width:0}#tip .skr.pas{min-width:50px;flex:1}#tip .skr.pas b{font-size:9px}
+#tip{width:470px}#tip .skrow{gap:6px}#tip .skpair{width:62px}
+#tip>img{aspect-ratio:auto;height:190px}
+#tip .skg{display:flex;flex-direction:column;align-self:stretch;gap:4px;width:62px}#tip .skg>.skr{flex:none;width:100%}#tip .skg .skpair{width:100%}
+.l15b{color:#fff!important;background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.55)!important;margin-top:auto}
 </style>
 </head>
 <body>

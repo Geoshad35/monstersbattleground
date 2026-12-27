@@ -1,0 +1,10 @@
+EFEITOS DE CAMPO (skills que deixam uma área no chão)
+Coloque aqui um arquivo por skill de campo, com o nome do id da skill:
+  grassy_terrain.png   (Sunflora)
+  sludge_wave.png      (Bulbasaur)
+  flare_blitz.png      (Houndoom: anel de fogo da arena)
+  flare_blitz_inner.png (opcional: os 2 quadrados do duelo)
+  frenzy_plant.png     (Venusaur: área do tornado, 2 quadrados ao redor)
+O arquivo é um TILE de 1 quadrado (APNG animado ou PNG). O jogo repete em cada quadrado do campo.
+Para folha de quadros (ex.: 8 quadros em 4x2) use sheet:[4,2] na linha da skill em FIELD_FX (sprites.js).
+Novos campos: adicione uma linha em FIELD_FX (sprites.js).

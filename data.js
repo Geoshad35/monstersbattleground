@@ -216,6 +216,8 @@ const MINIBOSS_CFG={every:10,warn:3,stay:5,lvBonus:2,types:['hitmonchan','hitmon
 /* Torres: são pontos do mapa (geram monstros ao entrar), têm vida e atacam heróis inimigos no mesmo ponto */
 /* CRISTAL DA BASE: cada base tem um cristal com vida que NÃO ataca. Derrubar o cristal do adversário vence a partida. Para atacá-lo é preciso estar na base inimiga (o mesmo quadrado do cristal, ou o alcance do golpe chegar até lá). */
 const CRYSTAL={hp:2500};
+/* LENDÁRIOS das bases (Team Kyogre = azul, embaixo; Team Groundon = vermelho, em cima). face = para onde o sprite deve olhar na tela; artFace = para onde a SUA arte PNG olha (se for diferente, o jogo espelha). Tamanho: large */
+const LEGEND_CFG={kyogre:{face:'left',artFace:'right'},groundon:{face:'right',artFace:'right'}};
 const TOWER={hp:[800,650,500],dmg:90,range:2};   // vida por tier: T1 (perto da base) 800, T2 650, T3 (ponta da lane) 500; dano por ataque
 const SLOTS=[['basic','Ataque básico'],['s1','Habilidade'],['s2','Habilidade'],['ult','Ultimate']];
 
@@ -352,7 +354,7 @@ const HERO_DATA=[
         status:{poison:{turns:[2,4],pct:12.5,chance:30}},
         desc:'Uma bomba de lodo atirada num adversário visível a até 4 quadrados: dano especial (90 de power) e 30% de chance de envenenar (perde 1/8 da vida máxima por turno, por 2 a 4 turnos). Tipo poison. Recarga de 2 turnos.'},
        {id:'frenzy_plant',name:'Frenzy Plant',type:'grass',dmg:'special',power:0.9,cd:4,mana:40,target:'self',aura:{sq:2,turns:2},fx:'frenzy_plant',
-        desc:'Um tornado de plantas surge ao redor do Venusaur e dura 2 resoluções (o turno do uso e o seguinte): a cada uma, todo adversário a até 2 quadrados de distância dele leva dano especial (90 de power). O Venusaur pode usar outra skill e se mover enquanto o tornado continua ativo. Tipo grass. Recarga de 4 turnos.'}
+        desc:'Raízes brotam do corpo do Venusaur e dão chicotadas em todos ao redor. Elas acompanham o Venusaur por 2 resoluções (o turno do uso e o seguinte): a cada uma, todo adversário a até 2 quadrados de distância dele leva dano especial (90 de power). O Venusaur pode usar outra skill e se mover enquanto as raízes continuam ativas. Tipo grass. Recarga de 4 turnos.'}
      ]
    }},
   {key:"riolu",name:"Riolu",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:5,stats:[1080,50,52,43,47,64],
@@ -379,10 +381,16 @@ const HERO_DATA=[
      ult:[
        {id:'leaf_storm',name:'Leaf Storm',type:'grass',dmg:'special',power:0.6,cd:5,mana:40,target:'zone',zone:{shape:'beam',len:6,wid:1,from:1},status:{bind:{turns:1,pct:6.25}},
         desc:'Raízes avançam numa linha de 1×6 quadrados (8 direções). Quem for atingido recebe dano especial (60 de power) e fica preso por 1 turno: não pode se mover e perde 1/16 da vida máxima (as raízes sugam a vida). Tipo grass. Custo 40 de mana, recarga 5 turnos.'}
+     ],
+     l15:[
+       {id:'morning_sun',name:'Morning Sun',type:'normal',cd:3,mana:30,target:'zone',zone:{shape:'burst',r:1,range:3,self:true},zoneHeal:{self:70,ally:50},noMove:true,fx:'morning_sun',
+        desc:'Escolha o centro de uma área 3×3 a até 3 quadrados da Sunflora: ela recupera 70% da própria vida máxima e todos os aliados dentro da área recuperam 50% da vida máxima deles. Em troca, a Sunflora fica um turno sem poder se mover depois de usar. Não causa dano. Tipo normal. Recarga de 3 turnos.'},
+       {id:'dazzling_gleam',name:'Dazzling Gleam',type:'fairy',dmg:'special',power:0.8,cd:2,mana:25,target:'enemy',sq:3,fx:'dazzling_gleam',
+        desc:'Lança uma bola de poder luminosa num adversário visível a até 3 quadrados: dano especial (80 de power), sem efeito adicional. Tipo fairy. Recarga de 2 turnos.'}
      ]},
    passiveHealAmp:{pct:30}},
-  {key:"houndour",name:"Houndour",size:"small",types:['fire','dark'],cls:"dps",role:"agile",move:7,stats:[840,92,30,78,27,98],
-   evo:[{name:"Houndoom",at:6,size:"medium",types:["fire","dark"]}],
+  {key:"houndour",name:"Houndour",size:"small",types:['fire','dark'],cls:"dps",role:"agile",move:7,base:[45,60,30,80,50,65],
+   evo:[{name:"Houndoom",at:6,size:"medium",types:["fire","dark"],base:[75,90,50,110,80,95]}],
    passive:["Anger","Cada ataque básico do Houndoom tem 30% de chance de garantir que o primeiro golpe do turno seguinte (inclusive skills) seja crítico."],
    skills:{
      s1:[
@@ -435,7 +443,7 @@ const HERO_DATA=[
    passiveDodge:{chance:20},
    skills:{
      s1:[
-       {id:'charm',name:'Charm',type:'fairy',cd:1,mana:20,target:'enemy',sq:4,
+       {id:'charm',name:'Charm',type:'fairy',cd:1,mana:20,target:'enemy',sq:4,fx:'charm',
         buff:{atk:{pct:-30,turns:1}},
         desc:'Marca um adversário visível a até 4 quadrados e reduz o Ataque dele em 30% por 1 turno. Não causa dano. Tipo fairy. Recarga de 1 turno.'},
        {id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:0.6,cd:2,mana:20,target:'enemy',sq:3,
@@ -459,8 +467,8 @@ const HERO_DATA=[
         {name:"Torterra",at:9,size:"medium",types:["grass","ground"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
-   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,base:[67,82,62,46,48,43],
-    evo:[{name:"Pangoro",at:6,size:"medium",types:["fighting","dark"],base:[95,124,78,69,71,58]}],
+   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,base:[56,72,56,44,46,43],
+    evo:[{name:"Pangoro",at:6,size:"medium",types:["fighting","dark"],base:[82,112,72,64,66,56]}],
    passive:["Move Boost","Se o Pangoro se mover entre 6 e 7 quadrados no turno, ganha +10% de Atk físico por 1 turno (o turno seguinte)."],
    passiveMove:{name:'Move Boost',min:6,max:7,pct:10,turns:1},
    skills:{
@@ -530,15 +538,15 @@ const ITEMS=[
 {id:'awakening',name:'Awakening',price:60,ab:'Aw',col:'#e8b84a',use:true,desc:'Acorda o Pokémon que está dormindo (cancela o status Sleep). Uso único, na Action Phase.'},
 {id:'teleport',name:'Teleport',price:150,ab:'Tp',col:'#7a5cd6',use:true,desc:'Escolha uma lane: teleporta ao lado da última torre sua que ainda esteja em pé nela (T3, senão T2, senão T1). Substitui o movimento do turno. Uso único.'},
 /* ITENS DE PODER (feitos na Bag): craft:true = não aparece na loja; só nasce de uma receita (RECIPES) + drops. Ficam vinculados ao Pokémon que os recebeu.
-   sell = ouro ao descartar na base · stats = bônus passivos {flat:{hp,atk,def,spatk,spdef,spd},pct:{atk,spatk,def,spdef,spd}}
+   fee = GOLD cobrado para ENTREGAR o item pronto a um Pokémon (sem o gold ele não sai da aba de receitas) · sell = ouro ao descartar na base · stats = bônus passivos {flat:{hp,atk,def,spatk,spdef,spd},pct:{atk,spatk,def,spdef,spd}}
    use:true + heal/mana = item usável (cd = turnos de recarga; sem cd o item some após o uso) */
-{id:'everstone',name:'Everstone',cat:'power',craft:true,price:420,sell:210,ab:'Vc',col:'#3f9a5a',use:false,stats:{flat:{hp:60},pct:{spdef:8}},desc:'+60 de HP e +8% de Sp.Def.'},
-{id:'eject_button',name:'Eject Button',cat:'power',craft:true,price:380,sell:190,ab:'Eb',col:'#d9534f',use:true,cd:2,stats:{},desc:'Usável a cada 2 turnos: antes de se mover, o Pokémon anda até 2 quadrados para qualquer lado permitido (ainda na Action Phase, na hora). Depois você planeja o movimento normal a partir do novo quadrado.'},
-{id:'amulet_coin',name:'Amulet Coin',cat:'power',craft:true,price:380,sell:190,ab:'Ac',col:'#e0b84a',use:true,cd:4,gold:100,stats:{},desc:'Na Action Phase, sacrifica na hora UM monstro do quadrado onde o Pokémon está e o converte em 100 de gold (o monstro não dropa itens). Recarga de 4 turnos.'},
-{id:'assault_vest',name:'Assault Vest',cat:'power',craft:true,price:450,sell:225,ab:'Av',col:'#7a8fa8',use:false,stats:{flat:{hp:150},pct:{def:30,spdef:30}},desc:'Colete de armadura: +150 de HP e +30% de Def e Sp.Def.'},
-{id:'ability_urge',name:'Ability Urge',cat:'power',craft:true,price:400,sell:200,ab:'Au',col:'#e07a3a',use:false,stats:{},desc:'Passivo: quando o portador acerta um golpe (ataque básico ou skill) num herói adversário, o alvo perde 1 quadrado de movimento no próximo turno. Acumula +1 a cada turno seguinte em que o portador continuar acertando o mesmo Pokémon (mínimo de 3 quadrados de movimento). Dura só o próximo turno e é renovado a cada acerto.'},
-{id:'exp_share',name:'Exp. Share',cat:'power',craft:true,price:400,sell:200,ab:'Xs',col:'#e6c84a',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): cada aliado a até 2 quadrados de distância recebe 25% da XP que falta para o próximo nível.'},
-{id:'big_pearl',name:'Big Pearl',cat:'power',craft:true,price:400,sell:200,ab:'Bp',col:'#d9c7ff',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): teleporta o Pokémon para o quadrado exato de um aliado, em qualquer parte do mapa. Ataques que o adversário planejou contra ele são transferidos para um monstro do quadrado do atacante ou cancelados.'},
+{id:'everstone',name:'Everstone',cat:'power',craft:true,fee:250,price:420,sell:210,ab:'Vc',col:'#3f9a5a',use:false,stats:{flat:{hp:60},pct:{spdef:8}},desc:'+60 de HP e +8% de Sp.Def.'},
+{id:'eject_button',name:'Eject Button',cat:'power',craft:true,fee:230,price:380,sell:190,ab:'Eb',col:'#d9534f',use:true,cd:2,stats:{},desc:'Usável a cada 2 turnos: antes de se mover, o Pokémon anda até 2 quadrados para qualquer lado permitido (ainda na Action Phase, na hora). Depois você planeja o movimento normal a partir do novo quadrado.'},
+{id:'amulet_coin',name:'Amulet Coin',cat:'power',craft:true,fee:280,price:380,sell:190,ab:'Ac',col:'#e0b84a',use:true,cd:4,gold:100,stats:{},desc:'Na Action Phase, sacrifica na hora UM monstro do quadrado onde o Pokémon está e o converte em 100 de gold (o monstro não dropa itens). Recarga de 4 turnos.'},
+{id:'assault_vest',name:'Assault Vest',cat:'power',craft:true,fee:300,price:450,sell:225,ab:'Av',col:'#7a8fa8',use:false,stats:{flat:{hp:150},pct:{def:30,spdef:30}},desc:'Colete de armadura: +150 de HP e +30% de Def e Sp.Def.'},
+{id:'ability_urge',name:'Ability Urge',cat:'power',craft:true,fee:260,price:400,sell:200,ab:'Au',col:'#e07a3a',use:false,stats:{},desc:'Passivo: quando o portador acerta um golpe (ataque básico ou skill) num herói adversário, o alvo perde 1 quadrado de movimento no próximo turno. Acumula +1 a cada turno seguinte em que o portador continuar acertando o mesmo Pokémon (mínimo de 3 quadrados de movimento). Dura só o próximo turno e é renovado a cada acerto.'},
+{id:'exp_share',name:'Exp. Share',cat:'power',craft:true,fee:240,price:400,sell:200,ab:'Xs',col:'#e6c84a',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): cada aliado a até 2 quadrados de distância recebe 25% da XP que falta para o próximo nível.'},
+{id:'big_pearl',name:'Big Pearl',cat:'power',craft:true,fee:260,price:400,sell:200,ab:'Bp',col:'#d9c7ff',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): teleporta o Pokémon para o quadrado exato de um aliado, em qualquer parte do mapa. Ataques que o adversário planejou contra ele são transferidos para um monstro do quadrado do atacante ou cancelados.'},
 /* >>> NOVOS ITENS: coloque uma vírgula depois da chave acima e cole o novo item aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
 ];
 /* ===== DROPS, RECEITAS E BAG =====
