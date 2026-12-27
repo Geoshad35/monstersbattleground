@@ -93,6 +93,17 @@ const FX_FILES={
   sleep_powder:{file:'fx/sleep_powder.png',ms:800},
   sludge_wave:{file:'fx/sludge_wave.png',ms:800,dir:true},
   seed_bomb:{file:'fx/seed_bomb.png',ms:700,aim:true},
+  whirlpool:{file:'fx/whirlpool.png',ms:600},
+  heavy_slam:{file:'fx/heavy_slam.png',ms:600},
+  frenzy_plant:{file:'fx/frenzy_plant.png',ms:900},
+  sludge_bomb:{file:'fx/sludge_bomb.png',ms:700,aim:true},
+  skull_bash:{file:'fx/skull_bash.png',ms:600},
+  zen_headbutt:{file:'fx/zen_headbutt.png',ms:600},
+  flash_cannon:{file:'fx/flash_cannon.png',ms:700,aim:true},
+  thunder_punch:{file:'fx/thunder_punch.png',ms:600},
+  overheat:{file:'fx/overheat.png',ms:900},
+  parting_shot:{file:'fx/parting_shot.png',ms:700},
+  drain_punch:{file:'fx/drain_punch.png',ms:600},
   solar_beam:{file:'fx/solar_beam.png',ms:1000},   // golpe em ÁREA (zone): a imagem é esticada para cobrir a área inteira; desenhe apontando para a DIREITA, começando na esquerda (veja o guia)
 };
 
@@ -123,6 +134,7 @@ const ITEM_IMAGES={
    ability_urge:'items/ability_urge.png',
    eject_button:'items/eject_button.png',
    big_pearl:'items/big_pearl.png',
+   exp_share:'items/exp_share.png',
    amulet_coin:'items/amulet_coin.png',
    awakening:'items/awakening.png',
    antidote:'items/antidote.png',
@@ -162,6 +174,11 @@ const DROP_IMAGES={
    magnet:'drops/magnet.png',
    wind_feather:'drops/wind_feather.png',
    silver_wing:'drops/silver_wing.png',
+   lucky_egg:'drops/lucky_egg.png',
+   fighting_gem:'drops/fighting_gem.png',
+   punching_glove:'drops/punching_glove.png',
+   kicking_sandal:'drops/kicking_sandal.png',
+   exp_candy:'drops/exp_candy.png',
    flyinium:'drops/flyinium.png',
    poison_barb:'drops/poison_barb.png',
 };
@@ -170,6 +187,8 @@ const DROP_IMAGES={
       A chave é o tipo do monstro em MONSTER_TYPES (data.js): rattata, oddish... Se o arquivo não existir, usa a imagem embutida.
       Novos monstros (selva, rio, platôs): crie o tipo em MONSTER_TYPES e registre o arquivo aqui. As criaturas dos HERÓIS continuam na pasta sprites/. */
 const MONSTER_ART={
+  hitmonchan:'mob/hitmonchan.png',
+  hitmonlee:'mob/hitmonlee.png',
   psyduck:'mob/psyduck.png',
   golduck:'mob/golduck.png',
   wiglett:'mob/wiglett.png',

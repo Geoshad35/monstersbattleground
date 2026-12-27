@@ -147,8 +147,6 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--brass);outline-
 @keyframes pdef{50%{box-shadow:inset 0 0 6px 1px rgba(80,160,255,.45)}}
 .card.s-burn .fx-burn{display:block;background:radial-gradient(circle at 12% 88%,#ffb347 0 2px,transparent 3px),radial-gradient(circle at 36% 94%,#ff7a2a 0 2.5px,transparent 3.5px),radial-gradient(circle at 62% 90%,#ffc15a 0 2px,transparent 3px),radial-gradient(circle at 86% 92%,#ff6a1a 0 2.5px,transparent 3.5px),linear-gradient(0deg,rgba(255,110,30,.38),transparent 40%);animation:ember 1.4s linear infinite}
 @keyframes ember{0%{background-position:0 0,0 0,0 0,0 0,0 0;opacity:.95}100%{background-position:0 -26px,0 -34px,0 -22px,0 -30px,0 0;opacity:.5}}
-.card.b-agi .fx-wind{display:block;background:repeating-linear-gradient(90deg,rgba(215,220,230,.85) 0 10px,transparent 10px 24px) 0 2px/100% 3px repeat-x,repeating-linear-gradient(90deg,rgba(215,220,230,.85) 0 10px,transparent 10px 24px) 0 calc(100% - 2px)/100% 3px repeat-x,repeating-linear-gradient(0deg,rgba(215,220,230,.85) 0 10px,transparent 10px 24px) 2px 0/3px 100% repeat-y,repeating-linear-gradient(0deg,rgba(215,220,230,.85) 0 10px,transparent 10px 24px) calc(100% - 2px) 0/3px 100% repeat-y;animation:wind .5s linear infinite}
-@keyframes wind{to{background-position:24px 2px,24px calc(100% - 2px),2px 24px,calc(100% - 2px) 24px}}
 /* abertura: baralho no centro */
 #deck{position:fixed;inset:0;z-index:150;background:rgba(3,6,12,.72);display:none;perspective:1100px}#deck.on{display:block}
 .dkin{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s}.dk.flip .dkin{transform:rotateY(180deg)}
@@ -602,6 +600,31 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .foe{position:relative;flex:0 0 auto;min-width:200px;max-width:270px;display:flex;gap:8px;align-items:center;border:1px solid var(--cc,#c9503a);background:rgba(0,0,0,.4);border-radius:8px;padding:4px 22px 4px 6px;font-size:11px;color:#eee}.foe img{width:52px;height:52px;object-fit:contain;flex:0 0 auto}.foe .fi{display:flex;flex-direction:column;gap:2px;min-width:0}.foe .fi small{opacity:.8}.foe .hpb{height:6px;background:#06080b;border-radius:3px;overflow:hidden}.foe .hpb i{display:block;height:100%}.foe .ch{display:flex;flex-wrap:wrap;gap:3px}.foe .ch span{padding:0 5px;border-radius:9px;background:rgba(255,255,255,.12);font-size:10px;white-space:nowrap}.foe .ch .up{color:#8fe3a2}.foe .ch .dn{color:#ff9a9a}.foe .fx{position:absolute;top:1px;right:3px;background:none;border:0;color:#fff;cursor:pointer;font-size:15px;line-height:1}.tok.foe-sel{filter:drop-shadow(0 0 7px #ff5a4a)}
 .wx-bug{animation:wxbug ease-in-out infinite}@keyframes wxbug{0%{opacity:0;transform:translate(0,0)}25%{opacity:.9}60%{opacity:.8;transform:translate(14px,-9px)}100%{opacity:0;transform:translate(-10px,12px)}}
 .wx-rise{animation:wxrise ease-in infinite}@keyframes wxrise{from{transform:translateY(60px);opacity:.5}to{transform:translateY(-120px);opacity:0}}
+.mc .hk{position:absolute;left:5px;top:4px;z-index:5;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:4px;background:rgba(8,12,20,.85);border:1px solid #ffd27a;color:#ffd27a;font:700 12px/15px 'Alegreya Sans',sans-serif;font-style:normal;text-align:center;pointer-events:none;text-shadow:0 1px 1px #000}
+
+/* ===== botões de skill quadrados (estilo Dota): nome no topo, FX embaixo ===== */
+#tip .skr{flex:none;width:66px;height:66px;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:4px 3px 3px;gap:2px;border-radius:8px;overflow:hidden;position:relative}
+#tip .skr .sn{font-size:10px;line-height:1.03;font-weight:800;min-height:21px;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 1px 2px #000;letter-spacing:.01em}
+#tip .skr .sf,.sk .sf{flex:1;min-height:0;display:grid;place-items:center;border-radius:5px;background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.26),rgba(0,0,0,.38) 78%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);overflow:hidden}
+#tip .skr .sf,.sk .sf{position:relative}#tip .skr .sf img.fxi,.sk .sf img.fxi{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}#tip .skr .sf img.sico,.sk .sf img.sico{display:block}
+#tip .skr .sf img.sico{max-width:26px;max-height:26px}
+#tip .skr.lv{filter:grayscale(.9) brightness(.65)}
+#tip .skpair{flex:none;width:66px;gap:6px}#tip .skpair .skr{min-height:0}
+#tip .skr.two{padding:4px 3px 3px}
+#tip .skr.pas{justify-content:center;align-items:center;gap:3px;padding:4px 3px;text-align:center}#tip .skr.pas b{font-size:10px;line-height:1.05}#tip .skr.pas small{font-size:8.5px;line-height:1.05}
+#tip .skrow{align-items:flex-start;justify-content:space-between}
+#tip .l15row .skrow{justify-content:flex-start;gap:8px}#tip .l15row .skr{min-height:0}
+.sk{height:58px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:3px 4px 3px}
+.sk .sn{font-size:10.5px;line-height:1.03;min-height:21px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800}
+.sk .sf img.sico{max-width:20px;max-height:20px}
+
+/* painel de batalha: ícones dos heróis do ponto numa linha ACIMA dos botões, começando no Ataque */
+#bottom #skills .bt-bot{flex-direction:column;align-items:flex-start;gap:5px;flex:none}
+#bottom #skills .grp{max-width:none;flex-wrap:nowrap;gap:5px;padding-left:3px}
+#bottom #skills .skbar{margin-left:0}
+#match #bottom{height:clamp(240px,31vh,268px)}
+.opp .ohp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.opp .ohp rect{filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 </style>
 </head>
 <body>

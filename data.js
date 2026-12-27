@@ -88,6 +88,8 @@ const ELEV_CFG={on:true,seed:77,high:.30,minCluster:4,visBonus:{high:1},peek:1,d
 const GRID_ROWS=17;                                     // quadrados na vertical do mapa; os quadrados são sempre QUADRADOS (a quantidade na horizontal se ajusta à largura da tela, ~36)
 const GRID_SUB=3;                                       // fator de alcance: 1 "ponto" de alcance (skills, visão, itens) = 3 quadrados + 1. Não muda o tamanho do mapa
 const REPEL_BONUS=4;                                    // item Repel: o próximo movimento anda +4 quadrados
+/* MOVIMENTO PROGRESSIVO: quadrados = move do cadastro (3 a 5 no início) + lvBonus a partir do nível lvAt + 1 quadrado a cada 'per'% de Speed ACIMA do natural do nível (itens, buffs, nature; no máx. maxSpd; Speed abaixo do natural tira o mesmo). Nunca passa de cap nem fica abaixo de min. */
+const MOVE_PROG={lvAt:10,lvBonus:1,per:25,maxSpd:2,cap:7,min:2};
 const moveFromSpeed=s=>s>=90?7:s>=76?6:s>=61?5:s>=40?4:3;   // usado só quando a criatura NÃO tem 'move' no cadastro
 const VISION_CFG={radius:5,high:2,low:0,base:6};         // VISÃO (fog) circular, em quadrados: radius = raio de cada criatura · high = raio EXTRA de quem está num high ground · low = raio a menos de quem está no baixo · base = raio da base
 const VISION=1;                                         // campo de visão dos heróis, em "pontos" (1 ponto = GRID_SUB*1+1 = 4 quadrados) (fog)
@@ -106,7 +108,7 @@ const XP={base:60,factor:1.3,maxLevel:20,statGrowth:.12};   // XP p/ nível N = 
 /* Monstros das lanes (waves). Crescem com os turnos, sempre mais fracos que o ritmo dos heróis */
 const MONSTER={hpGrowth:.18,atkGrowth:.14,xpGrowth:.20,   // crescimento por nível (vale para todos os monstros); atkGrowth vale para Atk e Sp.Atk
   defGrowth:.10,     // crescimento de Def e Sp.Def por nível do monstro
-  turnsPerLevel:3,   // a cada 3 turnos os monstros sobem 1 nível
+  turnsPerLevel:5,   // a cada 5 turnos os monstros sobem 1 nível
   count:[2,4],       // (reserva) usado só se countByTurn não cobrir o turno
   countByTurn:[{to:10,c:[1,2]},{to:20,c:[2,3]},{to:9999,c:[3,4]}],   // total de monstros por ponto conforme o turno: T1-10 = 1 a 2, T11-20 = 2 a 3, T21+ = 3 a 4 (a chance de cada tipo/raro não muda)
   zoneCount:{},      // (opcional) total por zona, ex.: {jungle:[3,5]} (zonas: lane, river, jungle)
@@ -129,10 +131,17 @@ const MONSTER_TYPES={
   /* BOSS: boss:true = não nasce nos bandos; é o chefe que patrulha o rio (BOSS_CFG logo abaixo). Imagem: sprites/mewtwo.png (MONSTER_ART em sprites.js) */
   mewtwo:{name:'Mewtwo',types:['psychic'],size:'large',boss:true,hp:2400,atk:30,spatk:40,def:10,spdef:10,xp:600,gold:[350,450],
     skills:[{at:1,id:'psystrike',name:'Psystrike',type:'psychic',dmg:'special',power:1.4,cd:2},{at:1,id:'shadow_ball',name:'Shadow Ball',type:'ghost',dmg:'special',power:1,cd:1}]},
-  rattata:{name:'Rattata',types:['normal'],hp:75,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6}]},
-  zigzagoon:{name:'Zigzagoon',types:['normal'],hp:90,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6}]},
-  raticate:{name:'Raticate',types:['normal'],size:'medium',hp:170,atk:15,xp:110,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35}],skills:[{at:1,id:'hyper_fang',name:'Hyper Fang',type:'normal',power:0.6,cd:2}]},
-  linoone:{name:'Linoone',types:['normal'],size:'medium',hp:190,atk:17,xp:120,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35}],skills:[{at:1,id:'slash',name:'Slash',type:'normal',power:0.6,cd:2}]},
+  /* MINI BOSSES (mini:true = não nascem nos bandos; ver MINIBOSS_CFG). Imagens: mob/hitmonchan.png, mob/hitmonlee.png */
+  hitmonchan:{name:'Hitmonchan',types:['fighting'],size:'large',mini:true,hp:600,atk:24,spatk:20,def:14,spdef:14,xp:400,gold:[160,220],
+    drops:[{id:'fighting_gem',qty:[1,2],chance:1},{id:'punching_glove',qty:1,chance:.6}],
+    skills:[{at:1,id:'mach_punch',name:'Mach Punch',type:'fighting',power:.6,cd:0},{at:1,id:'thunder_punch',name:'Thunder Punch',type:'electric',power:.8,cd:2,status:{para:{turns:[2,3],chance:25,miss:50}}}]},
+  hitmonlee:{name:'Hitmonlee',types:['fighting'],size:'large',mini:true,hp:560,atk:28,spatk:18,def:12,spdef:12,xp:400,gold:[160,220],
+    drops:[{id:'fighting_gem',qty:[1,2],chance:1},{id:'kicking_sandal',qty:1,chance:.6}],
+    skills:[{at:1,id:'rolling_kick',name:'Rolling Kick',type:'fighting',power:.65,cd:0},{at:1,id:'high_jump_kick',name:'High Jump Kick',type:'fighting',power:1.2,cd:2}]},
+  rattata:{name:'Rattata',types:['normal'],hp:75,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6},{id:'lucky_egg',qty:[1],chance:.3}]},
+  zigzagoon:{name:'Zigzagoon',types:['normal'],hp:90,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6},{id:'lucky_egg',qty:[1],chance:.3}]},
+  raticate:{name:'Raticate',types:['normal'],size:'medium',hp:170,atk:15,xp:110,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35},{id:'exp_candy',qty:1,chance:.4}],skills:[{at:1,id:'hyper_fang',name:'Hyper Fang',type:'normal',power:0.6,cd:2}]},
+  linoone:{name:'Linoone',types:['normal'],size:'medium',hp:190,atk:17,xp:120,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35},{id:'exp_candy',qty:1,chance:.4}],skills:[{at:1,id:'slash',name:'Slash',type:'normal',power:0.6,cd:2}]},
   oddish:{name:'Oddish',types:['grass','poison'],hp:95,atk:8,spatk:10,xp:45,gold:[12,22],zones:['jungle'],drops:[{id:'grass_gem',qty:[1],chance:.7}]},                           // comum, só nasce na selva
   pidove:{name:'Pidove',types:['normal','flying'],hp:85,atk:9,xp:50,gold:[14,24],zones:['highground'],drops:[{id:'sharp_beak',qty:[1],chance:.7}]},                                    // ave comum, SÓ nasce nos platôs altos
   tranquill:{name:'Tranquill',types:['normal','flying'],size:'medium',hp:175,atk:17,xp:130,gold:[30,48],chance:.25,zones:['highground'],drops:[{id:'sharp_beak',qty:[2],chance:.8}],skills:[{at:1,id:'aerial_ace',name:'Aerial Ace',type:'flying',power:0.55,cd:2}]},   // 25% por vaga, só nos platôs
@@ -198,7 +207,9 @@ const WEATHERS=[
 
 /* CHEFE DO RIO (Mewtwo): nasce com a partida em um ponto aleatório do rio e, a cada turno, anda 'step' quadrados subindo ou descendo o rio (inverte ao chegar numa ponta). Nunca sai do rio.
    Só é visto por quem enxerga o quadrado dele. Ataca o herói mais próximo (qualquer time) a até 'vision' quadrados. type = id em MONSTER_TYPES · respawnTurns = turnos para reaparecer depois de derrotado */
-const BOSS_CFG={type:'mewtwo',step:3,vision:3,respawnTurns:10,startLevel:10,turnsPerLevel:7,maxLevel:20};
+const BOSS_CFG={type:'mewtwo',step:3,vision:3,respawnTurns:10,startTurn:50,startLevel:20,turnsPerLevel:7,maxLevel:20};   // Mewtwo só aparece a partir do turno startTurn, já no nível startLevel
+/* MINI BOSSES: a cada 'every' turnos um mini boss nasce numa ponta do mapa (canto da lane top ou da lane bot, alternando; o 1º é sorteado), avisado 'warn' turnos antes; fica parado 'stay' turnos e some. Nível = nível dos monstros + lvBonus */
+const MINIBOSS_CFG={every:10,warn:3,stay:5,lvBonus:2,types:['hitmonchan','hitmonlee']};
 /* startLevel = nível do boss no início da partida · turnsPerLevel = sobe 1 nível a cada N turnos jogados · maxLevel = nível máximo.
    Regra de comportamento (fixa): com algum herói a 'vision' quadrados ele PARA de andar e ataca até o herói sair; sem ninguém na área volta a patrulhar. Ele nunca persegue. */
 
@@ -267,6 +278,14 @@ const HERO_DATA=[
      ult:[
        {id:'hydro_pump',name:'Hydro Pump',type:'water',dmg:'special',power:1.1,cd:5,mana:40,target:'zone',zone:{shape:'beam',len:5,wid:2,from:1},push:4,fx:'hydro_pump',
         desc:'Dispara um jato de água numa área de 5 quadrados de comprimento por 2 de largura, colada no Blastoise, na direção que você escolher no mapa (igual ao Solar Beam). Todos os adversários na área levam dano e são empurrados 4 quadrados para longe do Blastoise. Recarga de 5 turnos.'}
+     ],
+     l15:[
+       {id:'whirlpool',name:'Whirlpool',type:'water',dmg:'special',power:0.35,cd:2,mana:15,target:'enemy',sq:3,
+        status:{bind:{turns:3,pct:12.5}},fx:'whirlpool',
+        desc:'À distância (até 3 quadrados), prende o alvo num redemoinho de água por 3 turnos: ele não pode se mover e perde 1/8 da vida máxima por turno. Tipo water (igual ao Fire Spin, mas aquático).'},
+       {id:'skull_bash',name:'Skull Bash',type:'normal',power:1,cd:2,mana:25,target:'enemy',sq:1,recoilAll:50,
+        selfBuff:{def:{pct:10,turns:1,chance:20}},fx:'skull_bash',
+        desc:'Uma poderosa cabeçada num adversário adjacente (1 quadrado): dano físico (100 de power), com 20% de chance de aumentar a própria Defesa em 10% por 1 turno. A pancada atinge TODOS que dividem o quadrado com o Blastoise, inclusive aliados: cada um recebe 50% do dano causado no alvo. Tipo normal. Recarga de 2 turnos.'}
      ]
    }},
   {key:"charmander",name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,base:[39,52,43,60,50,65],
@@ -296,16 +315,16 @@ const HERO_DATA=[
      ],
      l15:[
        {id:'thunder_punch',name:'Thunder Punch',type:'electric',power:0.75,cd:1,mana:20,target:'enemy',sq:1,
-        status:{para:{turns:[2,4],chance:20,miss:50}},
+        status:{para:{turns:[2,4],chance:20,miss:50}},fx:'thunder_punch',
         desc:'Um soco eletrizado num adversário adjacente (1 quadrado): dano físico (75 de power) e 20% de chance de deixá-lo paralisado. Tipo elétrico, então o Charizard não recebe STAB. Recarga de 1 turno.'},
        {id:'overheat',name:'Overheat',type:'fire',dmg:'special',power:1.3,cd:3,mana:30,target:'zone',zone:{shape:'burst',r:1,range:3},
-        selfBuff:{spatk:{pct:-15,turns:2}},
+        selfBuff:{spatk:{pct:-15,turns:2}},fx:'overheat',
         desc:'Explosão flamejante numa área de 3×3 centrada num quadrado a até 3 de distância: todos os adversários na área levam dano especial (130 de power). O esforço custa caro: o Charizard perde 15% de Sp.Atk por 2 turnos. Tipo fire. Recarga de 3 turnos.'}
      ]
    }},
-   {key:"bulbasaur",name:"Bulbasaur",size:"small",types:['grass', 'poison'],cls:"dps",role:"attacker",move:4,stats:[900,70,95,75,90,60],
-   evo:[{name:"Ivysaur",at:6,size:"medium",types:["grass","poison"], stats:[1200,95,120,100,115,75]},
-        {name:"Venusaur",at:9,size:"medium",types:["grass","poison"], stats:[1600,125,150,135,150,90]}],
+   {key:"bulbasaur",name:"Bulbasaur",size:"small",types:['grass', 'poison'],cls:"dps",role:"attacker",move:4,base:[45,49,49,65,65,45],
+   evo:[{name:"Ivysaur",at:6,size:"medium",types:["grass","poison"], base:[60,62,63,80,80,60]},
+        {name:"Venusaur",at:9,size:"medium",types:["grass","poison"], base:[80,82,83,100,100,80]}],
    passive:["Life Seed","Quando o Venusaur derrota um herói adversário, uma semente cai dele e vai direto ao Venusaur, restaurando 25% da vida máxima e 25% da mana máxima."],
    passiveKill:{name:'Life Seed',hpPct:25,spPct:25},
    skills:{
@@ -327,14 +346,21 @@ const HERO_DATA=[
      ult:[
        {id:'solar_beam',name:'Solar Beam',type:'grass',dmg:'special',power:1.2,cd:5,mana:40,target:'zone',sq:3,zone:{shape:'beam',len:6,wid:3,from:1},recharge:{def:30,spdef:30},selfBuff:{def:{pct:30,turns:1},spdef:{pct:30,turns:1}},fx:'solar_beam',
         desc:'Libera um poderoso raio solar numa área de 6 quadrados à frente por 3 de largura (a linha do tiro e 1 quadrado de cada lado), na direção que você escolher no mapa. Todos os adversários na área levam dano massivo. Depois do disparo o Venusaur precisa recarregar: no turno seguinte não pode se mover nem atacar, mas ganha +30% de Def e Sp.Def. Recarga de 5 turnos.'}
+     ],
+     l15:[
+       {id:'sludge_bomb',name:'Sludge Bomb',type:'poison',dmg:'special',power:0.9,cd:2,mana:25,target:'enemy',sq:4,fx:'sludge_bomb',
+        status:{poison:{turns:[2,4],pct:12.5,chance:30}},
+        desc:'Uma bomba de lodo atirada num adversário visível a até 4 quadrados: dano especial (90 de power) e 30% de chance de envenenar (perde 1/8 da vida máxima por turno, por 2 a 4 turnos). Tipo poison. Recarga de 2 turnos.'},
+       {id:'frenzy_plant',name:'Frenzy Plant',type:'grass',dmg:'special',power:0.9,cd:4,mana:40,target:'self',aura:{sq:2,turns:2},fx:'frenzy_plant',
+        desc:'Um tornado de plantas surge ao redor do Venusaur e dura 2 resoluções (o turno do uso e o seguinte): a cada uma, todo adversário a até 2 quadrados de distância dele leva dano especial (90 de power). O Venusaur pode usar outra skill e se mover enquanto o tornado continua ativo. Tipo grass. Recarga de 4 turnos.'}
      ]
    }},
   {key:"riolu",name:"Riolu",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:5,stats:[1080,50,52,43,47,64],
     evo:[{name:"Lucario",at:6,size:"medium",stats:[1200,95,120,100,115,75]}],
    passive:["Entrega Expressa","Ao curar ou fortalecer um aliado, aplica metade do efeito em outro aliado próximo."],
    skills:null},
-  {key:"sunkern",name:"Sunkern",size:"small",types:['grass'],cls:"support",role:"heal",move:5,stats:[880,104,26,88,23,70],
-   evo:[{name:"Sunflora",at:6,size:"medium",types:["grass"]}],
+  {key:"sunkern",name:"Sunkern",size:"small",types:['grass'],cls:"support",role:"heal",move:5,base:[30,30,30,30,30,30],
+   evo:[{name:"Sunflora",at:6,size:"medium",types:["grass"],base:[75,75,55,105,85,30]}],
    passive:["Amplificar Cura","Ao receber um golpe de ataque especial, a cura da Sunflora fica 30% mais forte no turno seguinte. O bônus não acumula e é perdido se ela não usar uma skill de cura nesse turno."],
    skills:{
      s1:[
@@ -378,10 +404,11 @@ const HERO_DATA=[
         desc:'O Houndoom marca um adversário (herói) a até 5 quadrados, corre até ele e cria uma ARENA de fogo de 2 quadrados (um dele, um do alvo) por 3 turnos. Dentro dela o Houndoom tem +15% de Atk e +20% de crítico. Ninguém de fora entra na arena nem usa cura/buff nos dois. O alvo que sair pela barreira sofre dano de fogo (120 de power) e Burn (100%). O Houndoom pode sair quando quiser, mas perde os buffs e a arena acaba. Tipo fire. Custo 40 de mana, recarga 5 turnos.'}
      ]},
    passiveAnger:{chance:30}},
-  {key:"beldum",name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,stats:[1500,66,90,56,81,30],
-    evo:[{name:"Metang",at:6,size:"medium",types:["steel","psychic"], stats:[1200,95,120,100,115,75]},
-        {name:"Metagross",at:9,size:"medium",types:["steel","psychic"], stats:[1600,125,150,135,150,90]}],
-   passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
+  {key:"beldum",name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,base:[40,55,80,35,60,30],
+    evo:[{name:"Metang",at:6,size:"medium",types:["steel","psychic"], base:[60,75,100,55,80,50]},
+        {name:"Metagross",at:9,size:"medium",types:["steel","psychic"], base:[80,135,130,95,90,70]}],
+   passive:["Now Flying","Cada golpe FÍSICO recebido (ataque básico ou skill de Attack) tem 25% de chance de aumentar a Speed do Metagross em 10% durante 1 turno (a partir do próximo)."],
+   passiveSpd:{chance:25,pct:10,turns:1},
    skills:{
      s1:[
        {id:'metal_claw',name:'Metal Claw',type:'steel',power:0.5,cd:1,mana:20,target:'enemy',sq:1,
@@ -389,9 +416,21 @@ const HERO_DATA=[
         desc:'Golpe metálico num adversário adjacente (1 quadrado): dano físico (50 de power) e 20% de chance de aumentar o próprio Atk em 10% por 1 turno. Tipo steel. Recarga de 1 turno.'},
        {id:'confusion',name:'Confusion',type:'psychic',dmg:'special',power:0.5,cd:3,mana:30,target:'decoy',sq:4,ttl:2,decoyStat:0.25,keepMove:true,
         desc:'Lança uma CÓPIA do Metagross num quadrado a até 4 de distância (você ainda pode mover e usar itens no mesmo turno). A cópia fica 1 turno no mapa, com só 25% da vida, e não revela o mapa. Para o adversário ela é idêntica ao Metagross verdadeiro (só fica translúcida se os dois estiverem à vista). No turno seguinte, usar Confusion de novo (sem custo e sem esperar a recarga) faz o Metagross trocar de lugar com a cópia, sem gastar movimento (ele ainda pode andar depois), e quem estiver colado no ponto de chegada leva dano especial (50 de power). Se a cópia for abatida, o salto falha. Tipo psychic. Recarga de 3 turnos, que só começa a contar depois que a cópia some (salto, abatida ou fim do prazo).'}
+     ],
+     s2:[
+       {id:'zen_headbutt',name:'Zen Headbutt',type:'psychic',power:0.8,cd:2,mana:25,target:'enemy',sq:5,touch:true,headbutt:true,fx:'zen_headbutt',
+        desc:'O Metagross voa até um adversário visível a até 5 quadrados e lhe dá uma cabeçada: dano físico (80 de power). Depois do golpe ele NÃO fica no quadrado do alvo: vai para um quadrado ADJACENTE ao adversário, escolhido ao acaso. Tipo psychic. Recarga de 2 turnos.'},
+       {id:'flash_cannon',name:'Flash Cannon',type:'steel',dmg:'special',power:0.8,cd:2,mana:20,target:'enemy',sq:3,fx:'flash_cannon',
+        buff:{spdef:{pct:-20,turns:2,chance:20}},
+        desc:'Dispara um raio prateado num adversário visível a até 3 quadrados: dano especial (80 de power) e 20% de chance de reduzir a Sp.Def do alvo em 20% por 2 turnos. Tipo steel. Recarga de 2 turnos.'}
+     ],
+     ult:[
+       {id:'heavy_slam',name:'Heavy Slam',type:'steel',power:0.8,cd:5,mana:40,target:'enemy',sq:4,fx:'heavy_slam',
+        buff:{spd:{pct:-10,turns:2,chance:10}},pull:{sq:2},
+        desc:'O Metagross bate num herói adversário visível a até 4 quadrados: dano físico (80 de power) e 10% de chance de reduzir a Speed do alvo em 10% por 2 turnos. Só o alvo leva o dano, mas todo herói adversário a até 2 quadrados do alvo é PUXADO para o quadrado dele. Tipo steel. Recarga de 5 turnos.'}
      ]
    }},
-  {key:"luvdisc",name:"Luvdisc",size:"small",types:['water'],cls:"support",role:"status",move:6,stats:[600,74,20,70,20,90],
+  {key:"luvdisc",name:"Luvdisc",size:"small",types:['water'],cls:"support",role:"status",move:6,base:[43,30,55,40,65,97],
    passive:["Fish Dodge","20% de chance de desviar de um golpe de outro herói (não vale para monstros): o golpe erra e o Luvdisc troca rapidamente de quadrado, para qualquer quadrado ao redor (1 de distância)."],
    passiveDodge:{chance:20},
    skills:{
@@ -420,8 +459,8 @@ const HERO_DATA=[
         {name:"Torterra",at:9,size:"medium",types:["grass","ground"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
-   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,stats:[840,92,30,78,27,98],
-    evo:[{name:"Pangoro",at:6,size:"medium",types:["fighting","dark"]}],
+   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,base:[67,82,62,46,48,43],
+    evo:[{name:"Pangoro",at:6,size:"medium",types:["fighting","dark"],base:[95,124,78,69,71,58]}],
    passive:["Move Boost","Se o Pangoro se mover entre 6 e 7 quadrados no turno, ganha +10% de Atk físico por 1 turno (o turno seguinte)."],
    passiveMove:{name:'Move Boost',min:6,max:7,pct:10,turns:1},
    skills:{
@@ -442,6 +481,13 @@ const HERO_DATA=[
      ult:[
        {id:'storm_throw',name:'Storm Throw',type:'fighting',power:0.6,cd:5,mana:40,target:'enemy',sq:5,leap:true,multihit:[3,5],crit:50,
         desc:'O Pangoro salta até um adversário visível a até 5 quadrados e termina colado nele. Em uma única resolução desfere de 3 a 5 socos, cada um com dano físico (60 de power) e 50% de chance de crítico. Tipo fighting. Custo 40 de mana, recarga de 5 turnos.'}
+     ],
+     l15:[
+       {id:'parting_shot',name:'Parting Shot',type:'dark',cd:2,mana:30,target:'enemy',sq:4,heroOnly:true,
+        buff:{atk:{pct:-10,turns:2},spatk:{pct:-10,turns:2}},swap:{sq:3},fx:'parting_shot',
+        desc:'Não causa dano. Reduz o Atk e o Sp.Atk de um herói adversário visível a até 4 quadrados em 10% por 2 turnos. Se ele tiver algum aliado a até 3 quadrados de distância, os dois TROCAM de posição (se houver mais de um aliado nessa distância, um deles é sorteado). Tipo dark. Recarga de 2 turnos.'},
+       {id:'drain_punch',name:'Drain Punch',type:'fighting',power:0.75,cd:2,mana:25,target:'enemy',sq:2,drain:50,fx:'drain_punch',
+        desc:'Um soco num adversário visível a até 2 quadrados: dano físico (75 de power) e o Pangoro recupera 50% do dano causado como HP. Tipo fighting. Recarga de 2 turnos.'}
      ]},
    },
    {key:"magikarp",name:"Magikarp",size:"small",types:['water'],cls:"dps",role:"attacker",move:4,stats:[840,92,30,78,27,98],
@@ -491,6 +537,7 @@ const ITEMS=[
 {id:'amulet_coin',name:'Amulet Coin',cat:'power',craft:true,price:380,sell:190,ab:'Ac',col:'#e0b84a',use:true,cd:4,gold:100,stats:{},desc:'Na Action Phase, sacrifica na hora UM monstro do quadrado onde o Pokémon está e o converte em 100 de gold (o monstro não dropa itens). Recarga de 4 turnos.'},
 {id:'assault_vest',name:'Assault Vest',cat:'power',craft:true,price:450,sell:225,ab:'Av',col:'#7a8fa8',use:false,stats:{flat:{hp:150},pct:{def:30,spdef:30}},desc:'Colete de armadura: +150 de HP e +30% de Def e Sp.Def.'},
 {id:'ability_urge',name:'Ability Urge',cat:'power',craft:true,price:400,sell:200,ab:'Au',col:'#e07a3a',use:false,stats:{},desc:'Passivo: quando o portador acerta um golpe (ataque básico ou skill) num herói adversário, o alvo perde 1 quadrado de movimento no próximo turno. Acumula +1 a cada turno seguinte em que o portador continuar acertando o mesmo Pokémon (mínimo de 3 quadrados de movimento). Dura só o próximo turno e é renovado a cada acerto.'},
+{id:'exp_share',name:'Exp. Share',cat:'power',craft:true,price:400,sell:200,ab:'Xs',col:'#e6c84a',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): cada aliado a até 2 quadrados de distância recebe 25% da XP que falta para o próximo nível.'},
 {id:'big_pearl',name:'Big Pearl',cat:'power',craft:true,price:400,sell:200,ab:'Bp',col:'#d9c7ff',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): teleporta o Pokémon para o quadrado exato de um aliado, em qualquer parte do mapa. Ataques que o adversário planejou contra ele são transferidos para um monstro do quadrado do atacante ou cancelados.'},
 /* >>> NOVOS ITENS: coloque uma vírgula depois da chave acima e cole o novo item aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
 ];
@@ -530,6 +577,11 @@ const DROP_ITEMS=[
 {id:'silver_wing',name:'Silver Wing',ab:'Sw',col:'#c8d4e8',desc:'Pena prateada dos Pokémon da Ventania.'},
 {id:'flyinium',name:'Flyinium',ab:'Fl',col:'#8fb0ff',desc:'Minério aéreo raro dos Pokémon da Ventania.'},
 {id:'poison_barb',name:'Poison Barb',ab:'Pb',col:'#a33ea1',desc:'Espinho venenoso do Gás Tóxico.'},
+{id:'fighting_gem',name:'Fighting Gem',ab:'Fg',col:'#d9503f',desc:'Gema de luta dos mini bosses (drop exclusivo; ainda sem receita).'},
+{id:'punching_glove',name:'Punching Glove',ab:'Pg',col:'#e08a3a',desc:'Luva do Hitmonchan (drop exclusivo; ainda sem receita).'},
+{id:'kicking_sandal',name:'Kicking Sandal',ab:'Ks',col:'#c9a24a',desc:'Sandália do Hitmonlee (drop exclusivo; ainda sem receita).'},
+{id:'lucky_egg',name:'Lucky Egg',ab:'Le',col:'#f4e6a0',desc:'Ovo da sorte dos Pokémon comuns da selva (drop TEMPORÁRIO para a receita do Exp. Share).'},
+{id:'exp_candy',name:'Exp. Candy',ab:'Ec',col:'#7ad0ff',desc:'Doce de experiência dos Pokémon evoluídos da selva (drop TEMPORÁRIO para a receita do Exp. Share).'},
 /* >>> NOVOS DROPS: vírgula na linha acima e cole aqui (veja o GUIA_ASSETS.md) */
 ];
 const RECIPES=[
@@ -539,6 +591,7 @@ const RECIPES=[
 {id:'assault_vest',name:'Assault Vest',price:50,ab:'Av',col:'#7a8fa8',result:'assault_vest',needs:{sharp_beak:2,animal_fang:2,rat_fang:2}},   // receita de teste (drops aleatórios): troque quando quiser
 {id:'ability_urge',name:'Ability Urge',price:50,ab:'Au',col:'#e07a3a',result:'ability_urge',needs:{silver_powder:2,darkinium:2,comet_shard:1}},   // usa drops de CLIMA (Enxame, Noite, Neve): troque quando quiser
 {id:'big_pearl',name:'Big Pearl',price:50,ab:'Bp',col:'#d9c7ff',result:'big_pearl',needs:{mystic_water:2,animal_fang:2,sharp_beak:1}},   // usa drop de CLIMA (Chuva): troque quando quiser
+{id:'exp_share',name:'Exp. Share',price:50,ab:'Xs',col:'#e6c84a',result:'exp_share',needs:{lucky_egg:2,exp_candy:1,animal_fang:1}},   // receita TEMPORÁRIA (drops da selva): troque quando quiser
 /* >>> NOVAS RECEITAS: vírgula na linha acima e cole aqui */
 ];
 
