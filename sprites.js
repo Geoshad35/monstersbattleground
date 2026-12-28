@@ -107,6 +107,9 @@ const FX_FILES={
   dazzling_gleam:{file:'fx/dazzling_gleam.png',ms:700},
   drain_punch:{file:'fx/drain_punch.png',ms:600},
   charm:{file:'fx/charm.png',ms:600},
+  sweet_kiss:{file:'fx/sweet_kiss.png',ms:600},
+  water_pulse:{file:'fx/water_pulse.png',ms:600},
+  soak:{file:'fx/soak.png',ms:600},
   solar_beam:{file:'fx/solar_beam.png',ms:1000},   // golpe em ÁREA (zone): a imagem é esticada para cobrir a área inteira; desenhe apontando para a DIREITA, começando na esquerda (veja o guia)
 };
 

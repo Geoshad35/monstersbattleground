@@ -446,19 +446,19 @@ const HERO_DATA=[
        {id:'charm',name:'Charm',type:'fairy',cd:1,mana:20,target:'enemy',sq:4,fx:'charm',
         buff:{atk:{pct:-30,turns:1}},
         desc:'Marca um adversário visível a até 4 quadrados e reduz o Ataque dele em 30% por 1 turno. Não causa dano. Tipo fairy. Recarga de 1 turno.'},
-       {id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:0.6,cd:2,mana:20,target:'enemy',sq:3,
+       {id:'water_pulse',name:'Water Pulse',type:'water',dmg:'special',power:0.6,cd:2,mana:20,target:'enemy',sq:3,fx:'water_pulse',
         status:{confusion:{chance:20,turns:1}},
         desc:'Um golpe pulsante de água num adversário visível a até 3 quadrados: dano especial (60 de power) e 20% de chance de deixá-lo confuso. Confuso: no turno seguinte ele NÃO obedece à movimentação planejada e anda para um quadrado aleatório dentro do seu alcance de movimento. Tipo water. Recarga de 2 turnos.'}
      ],
      s2:[
-       {id:'sweet_kiss',name:'Sweet Kiss',type:'fairy',cd:2,mana:25,target:'enemy',sq:5,heroOnly:true,touch:true,
+       {id:'sweet_kiss',name:'Sweet Kiss',type:'fairy',cd:2,mana:25,target:'enemy',sq:5,fx:'sweet_kiss',heroOnly:true,touch:true,
         status:{confusion:{chance:100,turns:1}},
         desc:'O Luvdisc corre até um adversário visível a até 5 quadrados, o beija e volta para o quadrado de origem. Não causa dano: deixa o alvo confuso (100% de chance), a partir do próximo turno. Tipo fairy. Recarga de 2 turnos.'},
        {id:'surf',name:'Surf',type:'water',dmg:'special',power:0.9,cd:2,mana:25,target:'zone',zone:{shape:'beam',len:5,wid:3,from:1},ride:true,fx:'surf',
         desc:'Cria uma grande onda numa área de 3 de largura × 5 de comprimento, começando no quadrado ao lado do Luvdisc e indo para qualquer um dos 8 lados: dano especial (90 de power) em todos os adversários da área. O Luvdisc vai junto com a onda e termina no quadrado central do fim dela. Tipo water. Recarga de 2 turnos.'}
      ],
      ult:[
-       {id:'soak',name:'Soak',type:'water',cd:5,mana:40,target:'enemy',sq:5,heroOnly:true,soak:{turns:3},
+       {id:'soak',name:'Soak',type:'water',cd:5,mana:40,target:'enemy',sq:5,fx:'soak',heroOnly:true,soak:{turns:3},
         desc:'Marca um herói adversário visível a até 5 quadrados e troca a tipagem dele para Water por 3 turnos (os dois tipos saem, se tiver dois). Enquanto durar, os golpes dele perdem o STAB do tipo original e ele passa a receber dano como Water. Não causa dano. Recarga de 5 turnos.'}
      ]
    }},
