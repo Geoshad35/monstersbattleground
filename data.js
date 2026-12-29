@@ -78,7 +78,7 @@ const DMG_SCALE=5;        // multiplicador global de dano (ajuste de balanceamen
 
 /* Turnos: Action Phase (planejamento) -> Resolution Phase (resolução com log) */
 const ITEM_SLOTS=4;   // itens por Pokémon (teste temporário: 4 em vez de 6)
-const TURN={actionSecs:90,stepMs:650,oppDelay:1200,bannerMs:1000,heroMs:1000};   // heroMs: pausa extra (ms) depois da ação de cada herói na resolução   // 1:30 de ação; pausa entre passos; espera simulada do adversário
+const TURN={actionSecs:120,stepMs:650,oppDelay:1200,bannerMs:1000,heroMs:1000};   // heroMs: pausa extra (ms) depois da ação de cada herói na resolução   // 2:00 de ação; pausa entre passos; espera simulada do adversário
 const MAP_RASTER=1.5;                                   // otimização: o terreno do mapa vira uma imagem fixa nessa escala (1.5 = nítida e leve; 2 = mais nítida com zoom, mais pesada; 0 = desliga e usa o vetor)
 /* RELEVO DO MAPA (só na selva; lanes, rio e bases são sempre planos). Platô = alto (+1), baixada = baixo (-1).
    on = liga/desliga · seed = muda o desenho do relevo · high = % da selva que vira platô (o platô só tem acesso por rampas de madeira, 2 ou 3 por platô) · minCluster = menor tamanho de uma área de relevo
@@ -103,12 +103,15 @@ const KILL={xpBase:120,xpPerLevel:40,goldBase:200,goldPerLevel:25,lvlDiffPct:10,
 const FEED_SECS=15;   // tempo (segundos) que cada mensagem global fica na tela
 
 /* Experiência e nível dos heróis: precisa de mais XP a cada nível; cada nível aumenta os atributos */
-const XP={base:60,factor:1.3,maxLevel:20,statGrowth:.12};   // XP p/ nível N = base * factor^(N-1); +12% dos atributos por nível
+/* EV (pontos de esforço): 5 pontos no nível 1 + 3 por nível = 62 no nível 20; limite de 30 por atributo; cada ponto = +pct% do atributo (HP e Speed valem w x). Distribuição PERMANENTE (não dá para redistribuir) */
+const EV_CFG={init:5,perLevel:3,cap:30,pct:.6,w:{hp:.75,spd:.75}};
+const XP={base:60,factor:1.27,maxLevel:20,statGrowth:.12};   // XP p/ nível N = base * factor^(N-1); +12% dos atributos por nível
 
 /* Monstros das lanes (waves). Crescem com os turnos, sempre mais fracos que o ritmo dos heróis */
 const MONSTER={hpGrowth:.18,atkGrowth:.14,xpGrowth:.20,   // crescimento por nível (vale para todos os monstros); atkGrowth vale para Atk e Sp.Atk
   defGrowth:.10,     // crescimento de Def e Sp.Def por nível do monstro
-  turnsPerLevel:5,   // a cada 5 turnos os monstros sobem 1 nível
+  turnsPerLevel:7,   // a cada 7 turnos os monstros sobem 1 nível
+  xpMult:2,          // multiplicador da XP que os monstros dão aos heróis (progressão mais rápida)
   count:[2,4],       // (reserva) usado só se countByTurn não cobrir o turno
   countByTurn:[{to:10,c:[1,2]},{to:20,c:[2,3]},{to:9999,c:[3,4]}],   // total de monstros por ponto conforme o turno: T1-10 = 1 a 2, T11-20 = 2 a 3, T21+ = 3 a 4 (a chance de cada tipo/raro não muda)
   zoneCount:{},      // (opcional) total por zona, ex.: {jungle:[3,5]} (zonas: lane, river, jungle)
@@ -138,10 +141,10 @@ const MONSTER_TYPES={
   hitmonlee:{name:'Hitmonlee',types:['fighting'],size:'large',mini:true,hp:560,atk:28,spatk:18,def:12,spdef:12,xp:400,gold:[160,220],
     drops:[{id:'fighting_gem',qty:[1,2],chance:1},{id:'kicking_sandal',qty:1,chance:.6}],
     skills:[{at:1,id:'rolling_kick',name:'Rolling Kick',type:'fighting',power:.65,cd:0},{at:1,id:'high_jump_kick',name:'High Jump Kick',type:'fighting',power:1.2,cd:2}]},
-  rattata:{name:'Rattata',types:['normal'],hp:75,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6},{id:'lucky_egg',qty:[1],chance:.3}]},
-  zigzagoon:{name:'Zigzagoon',types:['normal'],hp:90,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6},{id:'lucky_egg',qty:[1],chance:.3}]},
-  raticate:{name:'Raticate',types:['normal'],size:'medium',hp:170,atk:15,xp:110,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35},{id:'exp_candy',qty:1,chance:.4}],skills:[{at:1,id:'hyper_fang',name:'Hyper Fang',type:'normal',power:0.6,cd:2}]},
-  linoone:{name:'Linoone',types:['normal'],size:'medium',hp:190,atk:17,xp:120,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35},{id:'exp_candy',qty:1,chance:.4}],skills:[{at:1,id:'slash',name:'Slash',type:'normal',power:0.6,cd:2}]},
+  rattata:{name:'Rattata',types:['normal'],hp:75,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6},{id:'energy_powder',qty:[1],chance:.3}]},
+  zigzagoon:{name:'Zigzagoon',types:['normal'],hp:90,atk:7,xp:40,gold:[10,20],drops:[{id:'rat_fang',qty:[1],chance:.6},{id:'energy_powder',qty:[1],chance:.3}]},
+  raticate:{name:'Raticate',types:['normal'],size:'medium',hp:170,atk:15,xp:110,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35},{id:'smart_candy',qty:1,chance:.4}],skills:[{at:1,id:'hyper_fang',name:'Hyper Fang',type:'normal',power:0.6,cd:2}]},
+  linoone:{name:'Linoone',types:['normal'],size:'medium',hp:190,atk:17,xp:120,gold:[25,40],chance:.2,drops:[{id:'rat_fang',qty:[2],chance:.7},{id:'animal_fang',qty:1,chance:.35},{id:'smart_candy',qty:1,chance:.4}],skills:[{at:1,id:'slash',name:'Slash',type:'normal',power:0.6,cd:2}]},
   oddish:{name:'Oddish',types:['grass','poison'],hp:95,atk:8,spatk:10,xp:45,gold:[12,22],zones:['jungle'],drops:[{id:'grass_gem',qty:[1],chance:.7}]},                           // comum, só nasce na selva
   pidove:{name:'Pidove',types:['normal','flying'],hp:85,atk:9,xp:50,gold:[14,24],zones:['highground'],drops:[{id:'sharp_beak',qty:[1],chance:.7}]},                                    // ave comum, SÓ nasce nos platôs altos
   tranquill:{name:'Tranquill',types:['normal','flying'],size:'medium',hp:175,atk:17,xp:130,gold:[30,48],chance:.25,zones:['highground'],drops:[{id:'sharp_beak',qty:[2],chance:.8}],skills:[{at:1,id:'aerial_ace',name:'Aerial Ace',type:'flying',power:0.55,cd:2}]},   // 25% por vaga, só nos platôs
@@ -228,6 +231,7 @@ const STATUS={burn:{name:'Burn',desc:'Perde vida a cada turno'},bind:{name:'Pres
   para:{name:'Paralyze',desc:'Chance de errar golpes e ataque básico'},
   sleep:{name:'Sleep',desc:'Dormindo: não pode mover nem atacar'},
   poison:{name:'Poison',desc:'Envenenado: perde 1/8 da vida máxima por turno'},
+  fear:{name:'Medo',desc:'Com medo: tem chance de não atacar no próximo turno, mesmo com o ataque planejado'},
   confusion:{name:'Confusion',desc:'Confuso: não obedece à movimentação e anda para um quadrado aleatório dentro do alcance'}};   // sleep: turns:[1,2] = dorme 1 ou 2 turnos (sorteia); começa no próximo turno; o item Awakening cancela   // para: miss = % de chance de errar (padrão 50); turns pode ser faixa [2,4] (sorteia a cada aplicação)
 
 /* Skill universal: todo herói possui */
@@ -235,6 +239,7 @@ const SKILL_BASIC={id:'basic',name:'Atk Basic',cd:0,target:'enemy',power:1,   //
   desc:'Ataque simples: causa dano igual ao Ataque do herói num alvo em um quadrado adjacente (ou no mesmo quadrado).'};
 
 /* CRIATURAS. Cada uma tem:
+   cx      = (opcional) complexidade de jogo mostrada no quadro Informations da seleção: 1 = Fácil · 2 = Médio · 3 = Difícil (sem cx = "A definir")
    key     = id curto em minúsculas, SEM espaços (usado nos nomes de arquivo). Padrão = nome em minúsculas
    name    = nome da forma 1
    types   = tipos da forma 1: ['fire'] ou ['fire','flying'] (veja TYPES). Sem isso = ['normal']
@@ -254,7 +259,7 @@ const SKILL_BASIC={id:'basic',name:'Atk Basic',cd:0,target:'enemy',power:1,   //
              (se o slot tiver 1 opção só, ela é automática). Campos de cada golpe: veja o GUIA_ASSETS.md.
              dmg:'special' no golpe = usa Sp.Atk/Sp.Def (sem isso o dano é físico: Atk/Def). type:'water' no golpe = tipo do golpe (efetividade e STAB). */
 const HERO_DATA=[
-    {key:"squirtle",name:"Squirtle",size:"small",types:['water'],cls:"support",role:"tank",move:4,base:[44,48,65,50,64,43],
+    {key:"squirtle",cx:1,name:"Squirtle",size:"small",types:['water'],cls:"support",role:"tank",move:4,base:[44,48,65,50,64,43],
    evo:[{name:"Wartortle",at:6,size:"medium",base:[59,63,80,65,80,58]},
         {name:"Blastoise",at:9,size:"medium",base:[79,83,100,85,105,78]}],
    passive:["Protective Shell","Com 50% ou menos de HP, cada golpe recebido aumenta a própria Defesa em 5% (acumula até 15%). O bônus dura 1 turno e é renovado a cada novo golpe; se ninguém bater por um turno ele some. Se o HP passar de 50% ela não soma mais."],
@@ -290,7 +295,7 @@ const HERO_DATA=[
         desc:'Uma poderosa cabeçada num adversário adjacente (1 quadrado): dano físico (100 de power), com 20% de chance de aumentar a própria Defesa em 10% por 1 turno. A pancada atinge TODOS que dividem o quadrado com o Blastoise, inclusive aliados: cada um recebe 50% do dano causado no alvo. Tipo normal. Recarga de 2 turnos.'}
      ]
    }},
-  {key:"charmander",name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,base:[39,52,43,60,50,65],
+  {key:"charmander",cx:2,name:"Charmander",size:"small",types:['fire'],cls:"dps",role:"attacker",move:5,base:[39,52,43,60,50,65],
     evo:[{name:"Charmeleon",at:6,size:"medium",base:[58,64,58,80,65,80]},
          {name:"Charizard",at:9,size:"medium",types:["fire","flying"],base:[78,84,78,109,85,100]}],
    passive:["Fire Booster","Com 50% ou menos de HP, o ataque básico e as skills do tipo Fire (exceto a ultimate) causam 50% a mais de dano."],
@@ -324,7 +329,7 @@ const HERO_DATA=[
         desc:'Explosão flamejante numa área de 3×3 centrada num quadrado a até 3 de distância: todos os adversários na área levam dano especial (130 de power). O esforço custa caro: o Charizard perde 15% de Sp.Atk por 2 turnos. Tipo fire. Recarga de 3 turnos.'}
      ]
    }},
-   {key:"bulbasaur",name:"Bulbasaur",size:"small",types:['grass', 'poison'],cls:"dps",role:"attacker",move:4,base:[45,49,49,65,65,45],
+   {key:"bulbasaur",cx:2,name:"Bulbasaur",size:"small",types:['grass', 'poison'],cls:"dps",role:"attacker",move:4,base:[45,49,49,65,65,45],
    evo:[{name:"Ivysaur",at:6,size:"medium",types:["grass","poison"], base:[60,62,63,80,80,60]},
         {name:"Venusaur",at:9,size:"medium",types:["grass","poison"], base:[80,82,83,100,100,80]}],
    passive:["Life Seed","Quando o Venusaur derrota um herói adversário, uma semente cai dele e vai direto ao Venusaur, restaurando 25% da vida máxima e 25% da mana máxima."],
@@ -361,7 +366,7 @@ const HERO_DATA=[
     evo:[{name:"Lucario",at:6,size:"medium",stats:[1200,95,120,100,115,75]}],
    passive:["Entrega Expressa","Ao curar ou fortalecer um aliado, aplica metade do efeito em outro aliado próximo."],
    skills:null},
-  {key:"sunkern",name:"Sunkern",size:"small",types:['grass'],cls:"support",role:"heal",move:5,base:[30,30,30,30,30,30],
+  {key:"sunkern",cx:3,name:"Sunkern",size:"small",types:['grass'],cls:"support",role:"heal",move:5,base:[30,30,30,30,30,30],
    evo:[{name:"Sunflora",at:6,size:"medium",types:["grass"],base:[75,75,55,105,85,30]}],
    passive:["Amplificar Cura","Ao receber um golpe de ataque especial, a cura da Sunflora fica 30% mais forte no turno seguinte. O bônus não acumula e é perdido se ela não usar uma skill de cura nesse turno."],
    skills:{
@@ -389,7 +394,7 @@ const HERO_DATA=[
         desc:'Lança uma bola de poder luminosa num adversário visível a até 3 quadrados: dano especial (80 de power), sem efeito adicional. Tipo fairy. Recarga de 2 turnos.'}
      ]},
    passiveHealAmp:{pct:30}},
-  {key:"houndour",name:"Houndour",size:"small",types:['fire','dark'],cls:"dps",role:"agile",move:7,base:[45,60,30,80,50,65],
+  {key:"houndour",cx:3,name:"Houndour",size:"small",types:['fire','dark'],cls:"dps",role:"agile",move:7,base:[45,60,30,80,50,65],
    evo:[{name:"Houndoom",at:6,size:"medium",types:["fire","dark"],base:[75,90,50,110,80,95]}],
    passive:["Anger","Cada ataque básico do Houndoom tem 30% de chance de garantir que o primeiro golpe do turno seguinte (inclusive skills) seja crítico."],
    skills:{
@@ -412,7 +417,7 @@ const HERO_DATA=[
         desc:'O Houndoom marca um adversário (herói) a até 5 quadrados, corre até ele e cria uma ARENA de fogo de 2 quadrados (um dele, um do alvo) por 3 turnos. Dentro dela o Houndoom tem +15% de Atk e +20% de crítico. Ninguém de fora entra na arena nem usa cura/buff nos dois. O alvo que sair pela barreira sofre dano de fogo (120 de power) e Burn (100%). O Houndoom pode sair quando quiser, mas perde os buffs e a arena acaba. Tipo fire. Custo 40 de mana, recarga 5 turnos.'}
      ]},
    passiveAnger:{chance:30}},
-  {key:"beldum",name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,base:[40,55,80,35,60,30],
+  {key:"beldum",cx:3,name:"Beldum",size:"small",types:['steel','psychic'],cls:"dynamic",role:"tank",move:4,base:[40,55,80,35,60,30],
     evo:[{name:"Metang",at:6,size:"medium",types:["steel","psychic"], base:[60,75,100,55,80,50]},
         {name:"Metagross",at:9,size:"medium",types:["steel","psychic"], base:[80,135,130,95,90,70]}],
    passive:["Now Flying","Cada golpe FÍSICO recebido (ataque básico ou skill de Attack) tem 25% de chance de aumentar a Speed do Metagross em 10% durante 1 turno (a partir do próximo)."],
@@ -438,7 +443,7 @@ const HERO_DATA=[
         desc:'O Metagross bate num herói adversário visível a até 4 quadrados: dano físico (80 de power) e 10% de chance de reduzir a Speed do alvo em 10% por 2 turnos. Só o alvo leva o dano, mas todo herói adversário a até 2 quadrados do alvo é PUXADO para o quadrado dele. Tipo steel. Recarga de 5 turnos.'}
      ]
    }},
-  {key:"luvdisc",name:"Luvdisc",size:"small",types:['water'],cls:"support",role:"status",move:6,base:[43,30,55,40,65,97],
+  {key:"luvdisc",cx:2,name:"Luvdisc",size:"small",types:['water'],cls:"support",role:"status",move:6,base:[43,30,55,40,65,97],
    passive:["Fish Dodge","20% de chance de desviar de um golpe de outro herói (não vale para monstros): o golpe erra e o Luvdisc troca rapidamente de quadrado, para qualquer quadrado ao redor (1 de distância)."],
    passiveDodge:{chance:20},
    skills:{
@@ -460,6 +465,12 @@ const HERO_DATA=[
      ult:[
        {id:'soak',name:'Soak',type:'water',cd:5,mana:40,target:'enemy',sq:5,fx:'soak',heroOnly:true,soak:{turns:3},
         desc:'Marca um herói adversário visível a até 5 quadrados e troca a tipagem dele para Water por 3 turnos (os dois tipos saem, se tiver dois). Enquanto durar, os golpes dele perdem o STAB do tipo original e ele passa a receber dano como Water. Não causa dano. Recarga de 5 turnos.'}
+     ],
+     l15:[
+       {id:'safeguard',name:'Safeguard',type:'normal',cd:3,mana:25,target:'zone',zone:{shape:'burst',r:1,range:3,self:true},field:{safe:true,turns:3},fx:'safeguard',
+        desc:'Cria um campo 3×3 cujo centro pode ficar a 1, 2 ou 3 quadrados do Luvdisc. Por 3 turnos, todo aliado que estiver dentro do campo fica IMUNE a condições de status (sleep, poison, paralyze, burn, confusion, etc.). O campo não anula nem é anulado por outros campos. Tipo normal. Recarga de 3 turnos.'},
+       {id:'supersonic',name:'Supersonic',type:'normal',cd:3,mana:30,target:'zone',zone:{shape:'beam',len:3,widths:[1,3,5],from:1},status:{confusion:{chance:100,turns:1}},fx:'supersonic',
+        desc:'Solta um raio sônico em cone que se alarga, 3 linhas de profundidade com 1, 3 e 5 quadrados de largura (8 direções, igual ao Dark Pulse). Todo adversário atingido fica confuso. Não causa dano. Tipo normal. Recarga de 3 turnos.'}
      ]
    }},
    {key:"turtwig",name:"Turtwig",size:"small",types:['grass'],cls:"suporter",role:"tank",move:3,stats:[1500,66,90,56,81,30],
@@ -467,7 +478,7 @@ const HERO_DATA=[
         {name:"Torterra",at:9,size:"medium",types:["grass","ground"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
-   {key:"pancham",name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,base:[56,72,56,44,46,43],
+   {key:"pancham",cx:2,name:"Pancham",size:"small",types:['fighting'],cls:"dynamic",role:"allround",move:7,base:[56,72,56,44,46,43],
     evo:[{name:"Pangoro",at:6,size:"medium",types:["fighting","dark"],base:[82,112,72,64,66,56]}],
    passive:["Move Boost","Se o Pangoro se mover entre 6 e 7 quadrados no turno, ganha +10% de Atk físico por 1 turno (o turno seguinte)."],
    passiveMove:{name:'Move Boost',min:6,max:7,pct:10,turns:1},
@@ -512,9 +523,25 @@ const HERO_DATA=[
         {name:"Magmortar",at:9,size:"medium",types:["fire"], stats:[1600,125,150,135,150,90]}],
    passive:["Abraço das Marés","Inimigos adjacentes ao Kraken perdem velocidade, e ao receber dano ele ganha defesa temporária."],
    skills:null},
-   {key:"mimikyu",name:"Mimikyu",size:"small",types:['ghost','fairy'],cls:"dynamic",role:"allround",move:6,stats:[600,74,20,70,20,90],
-   passive:["Veneno das Dunas","Seus ataques acumulam veneno no alvo. Com 3 acúmulos, o inimigo sofre dano contínuo."],
-   skills:null},
+   {key:"mimikyu",name:"Mimikyu",size:"small",types:['ghost','fairy'],cls:"dynamic",role:"allround",move:6,base:[55,90,80,50,105,96],
+   passive:["Camouflage","Ao receber dano de um golpe FÍSICO (Atk), o Mimikyu tem 15% de chance de ficar invisível para o adversário por 1 turno: o oponente deixa de vê-lo (ele continua sendo atingido por golpes em área). Para o dono ele aparece translúcido, e a movimentação é normal; ele reaparece no turno seguinte."],
+   camo:{chance:15,turns:1},
+   skills:{
+     s1:[
+       {id:'shadow_sneak',name:'Shadow Sneak',type:'ghost',dmg:'physical',power:0.4,cd:2,mana:20,target:'enemy',sq:2,fx:'shadow_sneak',
+        status:{fear:{turns:1,miss:20}},
+        desc:'O Mimikyu lança a própria sombra num adversário visível a até 2 quadrados: dano físico (40 de power). O alvo fica com medo e, no turno seguinte, tem 20% de chance de NÃO atacar, mesmo que o ataque já esteja programado. Tipo ghost. Recarga de 2 turnos.'},
+       {id:'mimic',name:'Mimic',mimic:true,cd:3,mana:20,target:'enemy',sq:4,fx:'mimic',
+        desc:'Marca um adversário visível a até 4 quadrados. O primeiro golpe (não vale ataque básico nem ultimate) que ele usar contra o Mimikyu, ou contra um aliado a até 4 quadrados do Mimikyu, é COPIADO se o Mimikyu continuar vivo (vale neste turno e no seguinte). No turno seguinte o botão do Mimic vira o golpe copiado: mesmo power e efeitos, usando os atributos do Mimikyu, e com STAB se o golpe for ghost ou fairy. Se não usar a cópia no turno seguinte, ela se perde e o Mimic entra em recarga de 3 turnos. Não causa dano.'}],
+     s2:[
+       {id:'spite',name:'Spite',type:'ghost',dmg:'physical',power:0.6,cd:3,mana:20,target:'zone',zone:{shape:'beam',len:18,wid:1,from:1},spite:{drain:20},fx:'spite',
+        desc:'Linha de 18 quadrados × 1, em qualquer das 8 direções à escolha. Atinge tudo que estiver no caminho (dano físico, 60 de power). O Mimikyu salta até o primeiro adversário atingido, parando no quadrado colado a ele, e o adversário atingido primeiro perde 20% do seu SP máximo. Tipo ghost. Recarga de 3 turnos.'},
+       {id:'misty_terrain',name:'Misty Terrain',type:'fairy',cd:3,mana:25,target:'zone',zone:{shape:'burst',r:1,range:1,self:true},field:{spd:100,turns:2},fx:'misty_terrain',
+        desc:'Cria um campo 3×3 de neblina fada, com o centro a até 1 quadrado do Mimikyu, que dura 2 turnos (a partir de agora). Enquanto o Mimikyu estiver dentro do campo, a Speed dele fica DOBRADA (+100%). Não causa dano. Tipo fairy. Recarga de 3 turnos.'}],
+     ult:[
+       {id:'play_rough',name:'Play Rough',type:'fairy',dmg:'physical',power:0.9,cd:5,mana:40,target:'zone',zone:{shape:'burst',size:4,range:2},multihit:[3,3],split:true,fx:'play_rough',isPlay:true,
+        desc:'Cria uma área de 4×4 que pode começar a 1 ou 2 quadrados de distância do Mimikyu. Todos os HERÓIS adversários na área sofrem 90 de power de dano físico dividido em 3 golpes (cada golpe pode ser crítico). Na animação o Mimikyu salta sobre cada alvo, do mais próximo ao mais distante, dá 3 tremidas em cada um e, no fim, volta ao ponto de onde usou. Tipo fairy. Recarga de 5 turnos.'}]
+   }},
    {key:"pikachu",name:"Pikachu",size:"small",types:['electric'],cls:"dps",role:"attacker",move:7,stats:[840,92,30,78,27,98],
     evo:[{name:"Raichu",at:6,size:"medium",types:["electric"]}],
    passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
@@ -547,6 +574,9 @@ const ITEMS=[
 {id:'ability_urge',name:'Ability Urge',cat:'power',craft:true,fee:260,price:400,sell:200,ab:'Au',col:'#e07a3a',use:false,stats:{},desc:'Passivo: quando o portador acerta um golpe (ataque básico ou skill) num herói adversário, o alvo perde 1 quadrado de movimento no próximo turno. Acumula +1 a cada turno seguinte em que o portador continuar acertando o mesmo Pokémon (mínimo de 3 quadrados de movimento). Dura só o próximo turno e é renovado a cada acerto.'},
 {id:'exp_share',name:'Exp. Share',cat:'power',craft:true,fee:240,price:400,sell:200,ab:'Xs',col:'#e6c84a',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): cada aliado a até 2 quadrados de distância recebe 25% da XP que falta para o próximo nível.'},
 {id:'big_pearl',name:'Big Pearl',cat:'power',craft:true,fee:260,price:400,sell:200,ab:'Bp',col:'#d9c7ff',use:true,cd:3,stats:{flat:{hp:150},pct:{spd:10}},desc:'+150 de HP e +10% de Speed. Usável a cada 3 turnos, na hora (Action Phase): teleporta o Pokémon para o quadrado exato de um aliado, em qualquer parte do mapa. Ataques que o adversário planejou contra ele são transferidos para um monstro do quadrado do atacante ou cancelados.'},
+{id:'rocky_helmet',name:'Rocky Helmet',cat:'power',craft:true,fee:300,price:450,sell:225,ab:'Rh',col:'#b08a5a',use:true,cd:5,stats:{flat:{hp:100},pct:{def:10}},imm:{type:'special',turns:2,atk:30},desc:'+100 de HP e +10% de Def. Usável (Action Phase, na hora): por 2 turnos (o atual e o seguinte) NENHUMA skill baseada em Sp.Atk acerta o portador e ele ganha +30% de Atk. Recarga de 5 turnos. Não pode ser carregado junto com o King\'s Rock.'},
+{id:'kings_rock',name:'King\'s Rock',cat:'power',craft:true,fee:300,price:450,sell:225,ab:'Kr',col:'#e6c84a',use:true,cd:5,stats:{flat:{hp:100},pct:{spdef:10}},imm:{type:'physical',turns:2,spatk:30},desc:'+100 de HP e +10% de Sp.Def. Usável (Action Phase, na hora): por 2 turnos (o atual e o seguinte) NENHUMA skill baseada em Atk (físico) acerta o portador e ele ganha +30% de Sp.Atk. Recarga de 5 turnos. Não pode ser carregado junto com o Rocky Helmet.'},
+{id:'rule_book',name:'Rule Book',cat:'power',craft:true,fee:300,price:450,sell:225,ab:'Rb',col:'#7a9ad8',use:true,cd:2,sp:20,stats:{flat:{hp:100},pct:{spd:8}},desc:'+100 de HP e +8% de Speed. Usável a cada 2 turnos (gasta 20 de mana), na hora (Action Phase): teleporta o Pokémon para o quadrado EXATO de um aliado à sua escolha, em qualquer parte do mapa.'},
 /* >>> NOVOS ITENS: coloque uma vírgula depois da chave acima e cole o novo item aqui, ANTES do ]; (veja o GUIA_ASSETS.md) */
 ];
 /* ===== DROPS, RECEITAS E BAG =====
@@ -588,8 +618,8 @@ const DROP_ITEMS=[
 {id:'fighting_gem',name:'Fighting Gem',ab:'Fg',col:'#d9503f',desc:'Gema de luta dos mini bosses (drop exclusivo; ainda sem receita).'},
 {id:'punching_glove',name:'Punching Glove',ab:'Pg',col:'#e08a3a',desc:'Luva do Hitmonchan (drop exclusivo; ainda sem receita).'},
 {id:'kicking_sandal',name:'Kicking Sandal',ab:'Ks',col:'#c9a24a',desc:'Sandália do Hitmonlee (drop exclusivo; ainda sem receita).'},
-{id:'lucky_egg',name:'Lucky Egg',ab:'Le',col:'#f4e6a0',desc:'Ovo da sorte dos Pokémon comuns da selva (drop TEMPORÁRIO para a receita do Exp. Share).'},
-{id:'exp_candy',name:'Exp. Candy',ab:'Ec',col:'#7ad0ff',desc:'Doce de experiência dos Pokémon evoluídos da selva (drop TEMPORÁRIO para a receita do Exp. Share).'},
+{id:'energy_powder',name:'Energy Powder',ab:'Ep',col:'#f4e6a0',desc:'Pó de energia dos Pokémon comuns da selva (drop TEMPORÁRIO para a receita do Exp. Share).'},
+{id:'smart_candy',name:'Smart Candy',ab:'Sc',col:'#7ad0ff',desc:'Doce de experiência dos Pokémon evoluídos da selva (drop TEMPORÁRIO para a receita do Exp. Share).'},
 /* >>> NOVOS DROPS: vírgula na linha acima e cole aqui (veja o GUIA_ASSETS.md) */
 ];
 const RECIPES=[
@@ -599,7 +629,10 @@ const RECIPES=[
 {id:'assault_vest',name:'Assault Vest',price:50,ab:'Av',col:'#7a8fa8',result:'assault_vest',needs:{sharp_beak:2,animal_fang:2,rat_fang:2}},   // receita de teste (drops aleatórios): troque quando quiser
 {id:'ability_urge',name:'Ability Urge',price:50,ab:'Au',col:'#e07a3a',result:'ability_urge',needs:{silver_powder:2,darkinium:2,comet_shard:1}},   // usa drops de CLIMA (Enxame, Noite, Neve): troque quando quiser
 {id:'big_pearl',name:'Big Pearl',price:50,ab:'Bp',col:'#d9c7ff',result:'big_pearl',needs:{mystic_water:2,animal_fang:2,sharp_beak:1}},   // usa drop de CLIMA (Chuva): troque quando quiser
-{id:'exp_share',name:'Exp. Share',price:50,ab:'Xs',col:'#e6c84a',result:'exp_share',needs:{lucky_egg:2,exp_candy:1,animal_fang:1}},   // receita TEMPORÁRIA (drops da selva): troque quando quiser
+{id:'exp_share',name:'Exp. Share',price:50,ab:'Xs',col:'#e6c84a',result:'exp_share',needs:{energy_powder:2,smart_candy:1,animal_fang:1}},   // receita TEMPORÁRIA (drops da selva): troque quando quiser
+{id:'rocky_helmet',name:'Rocky Helmet',price:50,ab:'Rh',col:'#b08a5a',result:'rocky_helmet',needs:{punching_glove:1,hard_stone:2,smooth_rock:1}},   // usa um drop de MINI BOSS (Hitmonchan)
+{id:'kings_rock',name:'King\'s Rock',price:50,ab:'Kr',col:'#e6c84a',result:'kings_rock',needs:{kicking_sandal:1,sun_shard:2,silver_wing:1}},   // usa um drop de MINI BOSS (Hitmonlee)
+{id:'rule_book',name:'Rule Book',price:50,ab:'Rb',col:'#7a9ad8',result:'rule_book',needs:{fighting_gem:1,moon_shard:2,wind_feather:1}},   // usa um drop de MINI BOSS (Fighting Gem)
 /* >>> NOVAS RECEITAS: vírgula na linha acima e cole aqui */
 ];
 

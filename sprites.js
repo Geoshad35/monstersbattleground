@@ -110,6 +110,13 @@ const FX_FILES={
   sweet_kiss:{file:'fx/sweet_kiss.png',ms:600},
   water_pulse:{file:'fx/water_pulse.png',ms:600},
   soak:{file:'fx/soak.png',ms:600},
+  shadow_sneak:{file:'fx/shadow_sneak.png',ms:600,aim:true},
+  spite:{file:'fx/spite.png',ms:700,aim:true},
+  misty_terrain:{file:'fx/misty_terrain.png',ms:700},
+  safeguard:{file:'fx/safeguard.png',ms:700},
+  supersonic:{file:'fx/supersonic.png',ms:700,aim:true},
+  play_rough:{file:'fx/play_rough.png',ms:800},
+  mimic:{file:'fx/mimic.png',ms:700},
   solar_beam:{file:'fx/solar_beam.png',ms:1000},   // golpe em ÁREA (zone): a imagem é esticada para cobrir a área inteira; desenhe apontando para a DIREITA, começando na esquerda (veja o guia)
 };
 
@@ -140,6 +147,9 @@ const ITEM_IMAGES={
    ability_urge:'items/ability_urge.png',
    eject_button:'items/eject_button.png',
    big_pearl:'items/big_pearl.png',
+   rocky_helmet:'items/rocky_helmet.png',
+   kings_rock:'items/kings_rock.png',
+   rule_book:'items/rule_book.png',
    exp_share:'items/exp_share.png',
    amulet_coin:'items/amulet_coin.png',
    awakening:'items/awakening.png',
@@ -180,11 +190,11 @@ const DROP_IMAGES={
    magnet:'drops/magnet.png',
    wind_feather:'drops/wind_feather.png',
    silver_wing:'drops/silver_wing.png',
-   lucky_egg:'drops/lucky_egg.png',
+   energy_powder:'drops/energy_powder.png',
    fighting_gem:'drops/fighting_gem.png',
    punching_glove:'drops/punching_glove.png',
    kicking_sandal:'drops/kicking_sandal.png',
-   exp_candy:'drops/exp_candy.png',
+   smart_candy:'drops/smart_candy.png',
    flyinium:'drops/flyinium.png',
    poison_barb:'drops/poison_barb.png',
 };
@@ -195,13 +205,14 @@ const DROP_IMAGES={
 /* 4b) EFEITOS DE CAMPO (skills que deixam uma ÁREA no chão por vários turnos)  ->  pasta fxcampo/
       Arquivo: fxcampo/<id da skill>.png — um TILE de 1 quadrado, que o jogo repete em CADA quadrado do campo, por cima da pintura colorida (a cor continua mostrando de quem é o campo).
       O arquivo pode ser um APNG (PNG animado: já anima sozinho) ou uma folha de quadros (sheet:[colunas,linhas], ex.: [4,2] = 8 quadros em loop, ms = duração do ciclo).
-      Se o arquivo não existir, o campo continua só com a pintura colorida. Skills de campo: grassy_terrain (Sunflora), sludge_wave (Bulbasaur), flare_blitz (Houndoom: anel da arena; flare_blitz_inner = os 2 quadrados do duelo, opcional), frenzy_plant (Venusaur: área do tornado). */
+      Se o arquivo não existir, o campo continua só com a pintura colorida. Skills de campo: grassy_terrain (Sunflora), misty_terrain (Mimikyu), safeguard (Luvdisc), sludge_wave (Bulbasaur), flare_blitz (Houndoom: anel da arena; flare_blitz_inner = os 2 quadrados do duelo, opcional). (O Frenzy Plant do Venusaur NÃO é campo: são raízes que acompanham o herói, usa fx/frenzy_plant.png.) */
 const FIELD_FX={
-  grassy_terrain:{file:'fxcampo/grassy_terrain.png',op:.85},
-  sludge_wave:{file:'fxcampo/sludge_wave.png',op:.85},
-  flare_blitz:{file:'fxcampo/flare_blitz.png',op:.9},
-  flare_blitz_inner:{file:'fxcampo/flare_blitz_inner.png',op:.8},
-  frenzy_plant:{file:'fxcampo/frenzy_plant.png',op:.85},
+  grassy_terrain:{file:'fxcampo/grassy_terrain.png',op:.5},
+  sludge_wave:{file:'fxcampo/sludge_wave.png',op:.5},
+  flare_blitz:{file:'fxcampo/flare_blitz.png',op:.55},
+  flare_blitz_inner:{file:'fxcampo/flare_blitz_inner.png',op:.5},
+  misty_terrain:{file:'fxcampo/misty_terrain.png',op:.5},
+  safeguard:{file:'fxcampo/safeguard.png',op:.5},
   /* >>> NOVO CAMPO: cole uma linha aqui com o id da skill (e coloque o arquivo em fxcampo/) */
 };
 const FIELD_ART={};   // preenchido na carga: {id:{src,sheet,fw,fh,ms,op}} só para os arquivos que existem
