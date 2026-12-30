@@ -112,6 +112,7 @@ const FX_FILES={
   soak:{file:'fx/soak.png',ms:600},
   shadow_sneak:{file:'fx/shadow_sneak.png',ms:600,aim:true},
   spite:{file:'fx/spite.png',ms:700,aim:true},
+  tackle:{file:'fx/tackle.png',ms:450},
   misty_terrain:{file:'fx/misty_terrain.png',ms:700},
   safeguard:{file:'fx/safeguard.png',ms:700},
   supersonic:{file:'fx/supersonic.png',ms:700,aim:true},
@@ -133,7 +134,6 @@ const SKILL_BASIC_SCALE=1;
 const ITEM_IMAGES={
    assault_vest:'items/assault_vest.png',
    pearl:'items/pearl.png',
-   repel:'items/repel.png',
    potion:'items/potion.png',
    ether:'items/ether.png',
    erope:'items/escape_rope.png',
@@ -213,6 +213,8 @@ const FIELD_FX={
   flare_blitz_inner:{file:'fxcampo/flare_blitz_inner.png',op:.5},
   misty_terrain:{file:'fxcampo/misty_terrain.png',op:.5},
   safeguard:{file:'fxcampo/safeguard.png',op:.5},
+  magnet_bomb:{file:'fxcampo/magnet_bomb.png',op:.6},
+  will_o_wisp:{file:'fxcampo/will_o_wisp.png',op:.55},
   /* >>> NOVO CAMPO: cole uma linha aqui com o id da skill (e coloque o arquivo em fxcampo/) */
 };
 const FIELD_ART={};   // preenchido na carga: {id:{src,sheet,fw,fh,ms,op}} só para os arquivos que existem
@@ -282,6 +284,8 @@ const MONSTER_ART={
       if(a.sprite)jobs.push(ld(a.sprite).then(im=>{if(im){const o={src:a.sprite,w:im.naturalWidth,h:im.naturalHeight,face:a.face||'r'};if(j===0)HSPR[h.id]=o;else f.spr=o;changed=true}}));
       if(a.card)jobs.push(ld(a.card).then(im=>{if(im){if(j===0)h.full=a.card;else f.full=a.card;changed=true}}));
       if(a.icon)jobs.push(ld(a.icon).then(im=>{if(im){if(j===0)h.img=a.icon;else f.img=a.icon;changed=true}}))})});
+  /* TODA skill tem fx:'nome_da_skill' no data.js. Se não houver entrada manual em FX_FILES, vale o padrão fx/<nome>.png (600 ms). Sem a imagem na pasta, nenhuma animação aparece. */
+  [...(typeof HERO_DATA!=='undefined'?HERO_DATA:[]).flatMap(h=>Object.values(h.skills||{}).flat()),typeof SKILL_BASIC!=='undefined'?SKILL_BASIC:null].forEach(sk=>{if(sk&&sk.fx&&!FX_FILES[sk.fx])FX_FILES[sk.fx]={file:'fx/'+sk.fx+'.png',ms:600}});
   Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;o.bb=alphaBox(im);(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
   Object.keys(FIELD_FX).forEach(id=>{const c=FIELD_FX[id];jobs.push(ld(c.file).then(im=>{if(im){const sh=c.sheet||null;FIELD_ART[id]={src:c.file,sheet:sh,fw:sh?Math.round(im.naturalWidth/sh[0]):0,fh:sh?Math.round(im.naturalHeight/sh[1]):0,ms:c.ms||1000,op:c.op===undefined?.85:c.op};changed=true}}))});
   Object.keys(MONSTER_ART).forEach(id=>jobs.push(ld(MONSTER_ART[id]).then(im=>{if(im){MONIMGS[id]=MONSTER_ART[id];changed=true}})));
