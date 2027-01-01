@@ -12,6 +12,7 @@
                (time azul olha para a direita, time vermelho para a esquerda)
       card   = arte horizontal da carta da partida e do tooltip -> pasta heroes/  (JPG/PNG 440x240)
       icon   = retrato da seleção e dos círculos do painel de batalha -> pasta heroes/  (JPG/PNG 300x225)
+               O parado continua sendo <nome>.png. Sem o arquivo, o jogo usa o parado.
       Todos os campos são opcionais. Se uma forma não tiver um campo, usa o da forma anterior.
       Nome dos arquivos: <key>_<número da forma>  ->  gurdoc_1.png, gurdoc_1_card.jpg, gurdoc_1_icon.jpg, gurdoc_2.png ... */
 const ART={
@@ -74,6 +75,7 @@ const ART={
       flip = (opcional) true se o SEU desenho foi feito apontando para a ESQUERDA (ao contrário do padrão). Inverte o lado: é o ajuste para quando o golpe sai
              "ao contrário" (ex.: personagem azul olhando para a direita e o golpe vindo da direita). Ex.: dragon_breath:{file:'fx/dragon_breath.png',ms:800,dir:true,flip:true}
              Com dir:true o efeito segue SEMPRE o lado do time de quem ataca (azul = direita, vermelho = esquerda), igual ao sprite do personagem.
+      fit  = (opcional) 'contain' só para skills de ÁREA em linha (beam): em vez de ESTICAR o desenho até cobrir a área, mantém a proporção dele dentro da área (use se o estique ficar feio)
       size = (opcional) tamanho em pixels do mapa; padrão 165 (250 se aim)
       self = (opcional) true para efeitos em si mesmo (buffs). A skill precisa ter  fx:'id'  em data.js (o jogo toca o efeito em cima de quem usou)
       dx,dy = (opcional) deslocamento em pixels do mapa (dy negativo sobe o efeito). Ex.: tail_whip:{file:'fx/tail_whip.png',ms:600,self:true,dy:-40}
@@ -86,7 +88,17 @@ const FX_FILES={
   tail_whip:{file:'fx/tail_whip.png',ms:600,self:true},
   bite:{file:'fx/bite.png',ms:600},
   aqua_ring:{file:'fx/aqua_ring.png',ms:800,self:true},
-  liquidation:{file:'fx/liquidation.png',ms:600,dir:true},
+  tower_attack:{file:'fx/tower_attack.png',ms:600,aim:true},   // ataque das torres (alcance 3): projétil que sai da torre e atinge o alvo; desenhe apontando para a DIREITA, impacto a 80% da largura
+  thunder:{file:'fx/thunder.png',ms:900},
+  iron_tail:{file:'fx/iron_tail.png',ms:600,dir:true},
+  agility:{file:'fx/agility.png',ms:600,self:true},
+  twister:{file:'fx/twister.png',ms:700,dir:true},
+  waterfall:{file:'fx/waterfall.png',ms:700,dir:true},
+  spark:{file:'fx/spark.png',ms:700,self:true},
+  thunder_bolt:{file:'fx/thunder_bolt.png',ms:700,dir:true},
+  thunder_wave:{file:'fx/thunder_wave.png',ms:600,aim:true},
+  thunder_shock:{file:'fx/thunder_shock.png',ms:700,dir:true},
+  chilling_water:{file:'fx/chilling_water.png',ms:600,dir:true},
   surf:{file:'fx/surf.png',ms:900,dir:true},       // Surf do Luvdisc (onda apontando para a DIREITA; o jogo gira)
   hydro_pump:{file:'fx/hydro_pump.png',ms:900,dir:true},       // ult do Blastoise (se o desenho for um projétil apontando para a direita, troque dir:true por aim:true)
   magical_leaf:{file:'fx/magical_leaf.png',ms:700,dir:true},
@@ -154,6 +166,12 @@ const ITEM_IMAGES={
    amulet_coin:'items/amulet_coin.png',
    awakening:'items/awakening.png',
    antidote:'items/antidote.png',
+   carbos:'items/carbos.png',
+   peaceful_mint:'items/peaceful_mint.png',
+   gold_teeth:'items/gold_teeth.png',
+   blue_scarf:'items/blue_scarf.png',
+   red_scarf:'items/red_scarf.png',
+   ring_target:'items/ring_target.png',
 };
 
 /* 4b) IMAGEM DOS DROPS E DAS RECEITAS  ->  pasta drops/   (PNG transparente 64x64)
@@ -193,7 +211,7 @@ const DROP_IMAGES={
    energy_powder:'drops/energy_powder.png',
    fighting_gem:'drops/fighting_gem.png',
    punching_glove:'drops/punching_glove.png',
-   kicking_sandal:'drops/kicking_sandal.png',
+   red_onion:'drops/red_onion.png',
    smart_candy:'drops/smart_candy.png',
    flyinium:'drops/flyinium.png',
    poison_barb:'drops/poison_barb.png',
@@ -212,6 +230,7 @@ const FIELD_FX={
   flare_blitz:{file:'fxcampo/flare_blitz.png',op:.55},
   flare_blitz_inner:{file:'fxcampo/flare_blitz_inner.png',op:.5},
   misty_terrain:{file:'fxcampo/misty_terrain.png',op:.5},
+  waterfall:{file:'fxcampo/waterfall.png',op:.5},
   safeguard:{file:'fxcampo/safeguard.png',op:.5},
   magnet_bomb:{file:'fxcampo/magnet_bomb.png',op:.6},
   will_o_wisp:{file:'fxcampo/will_o_wisp.png',op:.55},
@@ -281,12 +300,13 @@ const MONSTER_ART={
   const jobs=[];
   Object.keys(ART).forEach(key=>{const h=by[key];if(!h){console.warn('ART: criatura "'+key+'" não existe em data.js');return}
     ART[key].forEach((a,j)=>{const f=h.forms[j];if(!f){console.warn('ART: "'+key+'" não tem forma '+(j+1)+' (veja evo em data.js)');return}
-      if(a.sprite)jobs.push(ld(a.sprite).then(im=>{if(im){const o={src:a.sprite,w:im.naturalWidth,h:im.naturalHeight,face:a.face||'r'};if(j===0)HSPR[h.id]=o;else f.spr=o;changed=true}}));
+      if(a.sprite)jobs.push(ld(a.sprite).then(im=>{if(im){const o={src:a.sprite,w:im.naturalWidth,h:im.naturalHeight,face:a.face||'r'};
+        if(j===0)HSPR[h.id]=o;else f.spr=o;changed=true}}));
       if(a.card)jobs.push(ld(a.card).then(im=>{if(im){if(j===0)h.full=a.card;else f.full=a.card;changed=true}}));
       if(a.icon)jobs.push(ld(a.icon).then(im=>{if(im){if(j===0)h.img=a.icon;else f.img=a.icon;changed=true}}))})});
   /* TODA skill tem fx:'nome_da_skill' no data.js. Se não houver entrada manual em FX_FILES, vale o padrão fx/<nome>.png (600 ms). Sem a imagem na pasta, nenhuma animação aparece. */
   [...(typeof HERO_DATA!=='undefined'?HERO_DATA:[]).flatMap(h=>Object.values(h.skills||{}).flat()),typeof SKILL_BASIC!=='undefined'?SKILL_BASIC:null].forEach(sk=>{if(sk&&sk.fx&&!FX_FILES[sk.fx])FX_FILES[sk.fx]={file:'fx/'+sk.fx+'.png',ms:600}});
-  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;o.bb=alphaBox(im);(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
+  Object.keys(FX_FILES).forEach(id=>{const c=FX_FILES[id];jobs.push(ld(c.file).then(im=>{if(im){const o={src:c.file,ms:c.ms||1000,aim:!!c.aim,dir:!!c.dir,flip:!!c.flip,fit:c.fit||'',nw:im.naturalWidth,nh:im.naturalHeight};if(c.size)o.size=c.size;if(c.zoneH)o.zoneH=c.zoneH;if(c.dx)o.dx=c.dx;if(c.dy)o.dy=c.dy;o.bb=alphaBox(im);(c.self?FX.self:FX.attack)[id]=o;changed=true}}))});
   Object.keys(FIELD_FX).forEach(id=>{const c=FIELD_FX[id];jobs.push(ld(c.file).then(im=>{if(im){const sh=c.sheet||null;FIELD_ART[id]={src:c.file,sheet:sh,fw:sh?Math.round(im.naturalWidth/sh[0]):0,fh:sh?Math.round(im.naturalHeight/sh[1]):0,ms:c.ms||1000,op:c.op===undefined?.85:c.op};changed=true}}))});
   Object.keys(MONSTER_ART).forEach(id=>jobs.push(ld(MONSTER_ART[id]).then(im=>{if(im){MONIMGS[id]=MONSTER_ART[id];changed=true}})));
   if(typeof SKILL_BASIC_SCALE==='number')SKSCALE.basic=SKILL_BASIC_SCALE;
