@@ -63,7 +63,7 @@ const STATS=[['HP','hp'],['Atk','atk'],['Def','def'],['Sp.Atk','spatk'],['Sp.Def
 /* Flags de teste (mude para false quando suas criaturas e golpes estiverem prontos) */
 const SKILL_DEMO=true;   // true = criaturas sem golpes recebem 2 opções de teste por slot ("Golpe Teste"), para testar a escolha de skills
 const MANA=60;            // mana máxima no nível 1
-const MANA_CFG={perLevel:10,regen:8};   // +10 de mana máxima por nível; regeneração por turno
+const MANA_CFG={perLevel:10,regen:8,regenPerLevel:.9};   // +10 de mana máxima por nível; regeneração por turno
 /* BASE STATS: em vez de `stats:[...]` a criatura (ou cada evolução) pode trazer `base:[HP,Atk,Def,SpAtk,SpDef,Speed]` = os Base Stats REAIS dos jogos Pokémon (ex.: Squirtle 44/48/65/50/64/43).
    O jogo converte para os atributos da partida multiplicando por BASE_MULT (HP x20, Atk/Def/SpAtk/SpDef x1,5, Speed x1,4) — calibrado para dar quase os mesmos valores que já usávamos. Depois o nível sobe +12%/nível como sempre. */
 const BASE_MULT=[20,1.5,1.5,1.5,1.5,1.4];
@@ -85,7 +85,7 @@ const MAP_RASTER=1.5;                                   // otimização: o terre
    visBonus.high = quadrado extra de visão (só em linha reta) para quem está no alto · peek = quem está embaixo ainda vê o platô a até N quadrados de distância
    dmgPerLevel = (futuro) bônus de dano por nível de altura (0 = desligado; ex.: .1 = +10% de dano de quem está mais alto) */
 const ELEV_CFG={on:true,seed:77,high:.30,minCluster:4,visBonus:{high:1},peek:1,dmgPerLevel:0};
-const GRID_ROWS=17;                                     // quadrados na vertical do mapa; os quadrados são sempre QUADRADOS (a quantidade na horizontal se ajusta à largura da tela, ~36)
+const GRID_ROWS=14;                                     // quadrados na vertical do mapa; os quadrados são sempre QUADRADOS (a quantidade na horizontal se ajusta à largura da tela, ~36)
 const GRID_SUB=3;                                       // fator de alcance: 1 "ponto" de alcance (skills, visão, itens) = 3 quadrados + 1. Não muda o tamanho do mapa
 const REPEL_BONUS=4;                                    // item Repel: o próximo movimento anda +4 quadrados
 /* MOVIMENTO PROGRESSIVO: quadrados = move do cadastro (3 a 5 no início) + lvBonus a partir do nível lvAt + 1 quadrado a cada 'per'% de Speed ACIMA do natural do nível (itens, buffs, nature; no máx. maxSpd; Speed abaixo do natural tira o mesmo). Nunca passa de cap nem fica abaixo de min. */
@@ -95,7 +95,10 @@ const VISION_CFG={radius:5,high:2,low:0,base:6};         // VISÃO (fog) circula
 const VISION=1;                                         // campo de visão dos heróis, em "pontos" (1 ponto = GRID_SUB*1+1 = 4 quadrados) (fog)
 /* Crítico: chance total = CRIT.base + 'crit' do golpe (em %). Dano crítico = x mult. Base 0 = só golpes com 'crit' podem critar */
 const CRIT={base:0,mult:1.5};
-const DODGE={perPoint:1,max:60};                        // destreza = % de chance do oponente errar (miss), com teto
+const DODGE={perPoint:.15,max:15};   /* antes 1% por ponto de Speed e teto de 60% (errava demais): agora 0,15% por ponto, teto de 15% */
+const DMG_K=9;              /* escala da fórmula de dano estilo Gen V (veja dmgCalc em game.js); calibrada para manter o dano médio parecido com o anterior */
+const DMG_ROLL=.85;         /* variação aleatória do dano: de 85% a 100% (como nos jogos) */
+const HP_REGEN={pct:1,perLevel:.1};   /* cura natural por turno: % do HP máximo = pct + perLevel*(nível-1) (Nv1 1%, Nv15 2,4%) */                        // destreza = % de chance do oponente errar (miss), com teto
 
 /* Derrotar um herói adversário (kill): o assassino ganha XP e gold; quem ajudou (atacou com dano ou aplicou debuff/status no derrotado) ganha assistPct% disso.
    Valor base = xpBase + xpPerLevel x (nível do derrotado - 1) (idem gold). Se o derrotado tem nível MAIOR que o seu, ganha mais (+lvlDiffPct% por nível de diferença), se menor ganha menos (limites minMult e maxMult). */
@@ -413,8 +416,8 @@ const HERO_DATA=[
         desc:'Pulso sombrio numa área em cone que se alarga, 3 linhas de profundidade com 1, 3 e 5 quadrados de largura (8 direções). Quanto mais perto do Houndoom, menor o dano: 1º quadrado 50%, 2º quadrado 75%, 3º quadrado 100% (80 de power, especial). Acerta todos na área (inclusive monstros). Tipo dark. Recarga de 2 turnos.'}
      ],
      ult:[
-       {id:'flare_blitz',name:'Flare Blitz',fx:'flare_blitz',fxMode:'target',type:'fire',cd:5,mana:40,target:'enemy',sq:5,leap:true,arena:{turns:3,atk:15,crit:20,barrier:1.2},
-        desc:'O Houndoom marca um adversário (herói) a até 5 quadrados, corre até ele e cria uma ARENA de fogo de 2 quadrados (um dele, um do alvo) por 3 turnos. Dentro dela o Houndoom tem +15% de Atk e +20% de crítico. Ninguém de fora entra na arena nem usa cura/buff nos dois. O alvo que sair pela barreira sofre dano de fogo (120 de power) e Burn (100%). O Houndoom pode sair quando quiser, mas perde os buffs e a arena acaba. Tipo fire. Custo 40 de mana, recarga 5 turnos.'}
+       {id:'flare_blitz',name:'Flare Blitz',fx:'flare_blitz',fxMode:'target',type:'fire',cd:5,mana:40,target:'enemy',sq:5,leap:true,arena:{turns:3,atk:15,crit:20,barrier:1.2,hit:.2},
+        desc:'O Houndoom marca um adversário (herói) a até 5 quadrados, corre até ele e cria uma ARENA de fogo de 2 quadrados (um dele, um do alvo) por 3 turnos. Assim que o alvo entra na arena ele já sofre um golpe inicial de fogo com 20% do dano da barreira (24 de power). Dentro dela o Houndoom tem +15% de Atk e +20% de crítico. Ninguém de fora entra na arena nem usa cura/buff nos dois. O alvo que sair pela barreira sofre dano de fogo (120 de power) e Burn (100%). O Houndoom pode sair quando quiser, mas perde os buffs e a arena acaba. Tipo fire. Custo 40 de mana, recarga 5 turnos.'}
      ],
      l15:[
        {id:'snarl',name:'Snarl',type:'dark',dmg:'special',power:0.55,cd:2,mana:20,target:'enemy',sq:5,touch:true,fx:'snarl',fxMode:'self',
@@ -524,7 +527,8 @@ const HERO_DATA=[
    },
    {key:"magikarp",name:"Magikarp",size:"small",types:['water'],cls:"dps",role:"attacker",move:4,stats:[840,92,30,78,27,98],
     evo:[{name:"Gyarados",at:5,size:"large",types:["water","flying"]}],
-   passive:["Penas Cortantes","Deixa penas por onde passa. Inimigos que cruzarem o rastro sofrem dano e ficam lentos."],
+   passive:["Stronger Sequence","A cada 2 turnos SEGUIDOS fazendo a mesma coisa, o Gyarados ganha um buff de 1 turno e a sequência recomeça do zero. Mover-se por 2 turnos seguidos (sem atacar): +10% de Speed no turno seguinte. Atacar (básico ou skill) por 2 turnos seguidos: +10% de Atk físico no turno seguinte. Ficar parado, perder a ação (sono, congelado, recarga) ou trocar de tipo de ação zera a contagem."],
+    passiveSeq:{pct:10},
    skills:{
      s1:[
        {id:'twister',name:'Twister',type:'dragon',dmg:'special',power:0.4,cd:1,mana:20,target:'enemy',sq:3,fx:'twister',
@@ -541,7 +545,18 @@ const HERO_DATA=[
        {id:'bounce',name:'Bounce',type:'flying',power:0.85,cd:3,mana:25,target:'zone',zone:{shape:'burst',r:1,range:5},bounce:true,fx:'bounce',fxMode:'zone',
         selfBuff:{spd:{pct:-50,turns:1}},
         desc:'Gyarados salta por cima e cai no quadrado escolhido, a até 5 quadrados. Ao cair, causa dano físico (85 de power) a todos os adversários no quadrado de pouso e nos adjacentes. Depois do pouso, perde 50% da Speed no próximo turno (anda menos). Tipo flying. Recarga de 3 turnos.'}
-     ]}},
+      ],
+      ult:[
+        {id:'hurricane',name:'Hurricane',type:'flying',dmg:'special',power:1.1,cd:5,mana:40,target:'zone',zone:{shape:'burst',r:5,range:0,self:true,auto:true},pull:2,fx:'hurricane',fxMode:'self',
+         desc:'O Gyarados cria um tornado em si mesmo com alcance de 5 quadrados para todos os lados. Todos os ADVERSÁRIOS (heróis) dentro dessa área são SUGADOS em linha reta na direção dele até ficarem a 2 quadrados de distância (quem está a 5 vai para 2; a 4 vai para 2; quem já está a 2 ou menos não se move). Depois causa dano especial (110 de power) a todos na área. Tipo flying. Recarga de 5 turnos.'}
+      ],
+      l15:[
+        {id:'dragon_rush',name:'Dragon Rush',type:'dragon',power:1.0,cd:2,mana:25,target:'enemy',sq:3,leap:true,fx:'dragon_rush',fxMode:'target',
+         status:{fear:{chance:20,turns:1,miss:20}},
+         desc:'O Gyarados avança em alta velocidade num adversário a até 3 quadrados e o acerta com a cabeça: dano físico (100 de power). Depois do golpe ele fica no quadrado ADJACENTE ao alvo. 20% de chance de causar Fear. Tipo dragon. Recarga de 2 turnos.'},
+        {id:'scary_face',name:'Scary Face',type:'normal',cd:3,mana:30,target:'enemy',sq:5,scary:true,fx:'scary_face',fxMode:'target',
+         desc:'Não causa dano. O Gyarados MARCA um adversário a até 5 quadrados. No turno seguinte, os golpes dele (físicos ou especiais, inclusive o ataque básico) contra o adversário marcado têm o DOBRO da chance de crítico. O buff dura só 1 turno e só vale para o marcado. Tipo normal. Recarga de 3 turnos.'}
+      ]}},
    {key:"rookidee",name:"Rookidee",size:"small",types:['flying'],cls:"suporter",role:"tank",move:4,base:[38,47,35,33,35,57],
     evo:[{name:"Corvisquire",at:5,size:"medium",types:["flying"], base:[68,67,55,43,55,77]},
         {name:"Corviknight",at:8,size:"medium",types:["flying","steel"], base:[98,87,105,53,85,67]}],
@@ -659,7 +674,7 @@ const ITEMS=[
 {id:'everstone',name:'Everstone',cat:'power',craft:true,fee:250,price:420,sell:210,ab:'Vc',col:'#3f9a5a',use:false,stats:{flat:{hp:100},pct:{def:10,spdef:10}},xpPct:5,desc:'+100 de HP, +10% de Def e Sp.Def e +5% de XP recebida.'},
 {id:'eject_button',name:'Eject Button',cat:'power',craft:true,fee:230,price:380,sell:190,ab:'Eb',col:'#d9534f',use:true,cd:2,stats:{pct:{spd:15}},desc:'+15% de Speed. Usável a cada 2 turnos: antes de se mover, o Pokémon anda até 2 quadrados para qualquer lado permitido (ainda na Action Phase, na hora). Depois você planeja o movimento normal a partir do novo quadrado.'},
 {id:'gold_teeth',name:'Gold Teeth',cat:'power',craft:true,fee:250,tier:'mid',price:400,sell:200,ab:'Gt',col:'#f2c230',desc:'Passivo: a cada golpe que causar em um oponente (ataque físico ou especial, básico ou skill), recupera 3% do HP total.'},
-{id:'peaceful_mint',name:'Peaceful Mint',cat:'power',craft:true,fee:200,price:400,sell:200,ab:'Pm',col:'#6fd3a0',use:true,cd:4,stats:{flat:{hp:50}},heal:50,cost:30,range:3,desc:'+50 de HP. Usável (Action Phase, na hora): cura 50 de vida de todos os aliados a até 3 quadrados de distância, mas custa 30 de HP de quem o carrega. Recarga de 4 turnos.'},
+{id:'peaceful_mint',name:'Peaceful Mint',cat:'power',craft:true,fee:200,price:400,sell:200,ab:'Pm',col:'#6fd3a0',use:true,cd:4,stats:{flat:{hp:50}},healPct:20,cost:30,range:3,desc:'+50 de HP. Usável (Action Phase, na hora): cura 20% do HP TOTAL de cada aliado a até 3 quadrados de distância (inclusive quem usa), mas custa 30 de HP de quem o carrega. Recarga de 4 turnos.'},
 {id:'amulet_coin',name:'Amulet Coin',cat:'power',craft:true,fee:280,price:380,sell:190,ab:'Ac',col:'#e0b84a',use:true,cd:4,gold:100,stats:{flat:{hp:150},pct:{spatk:15}},desc:'+150 de HP e +15% de Sp.Atk. Na Action Phase, sacrifica na hora UM monstro do quadrado onde o Pokémon está e o converte em 100 de gold e na XP dele, como se tivesse sido derrotado (o monstro não dropa itens). Recarga de 4 turnos.'},
 {id:'assault_vest',name:'Assault Vest',cat:'power',craft:true,fee:300,price:450,sell:225,ab:'Av',col:'#7a8fa8',use:false,stats:{flat:{hp:250},pct:{def:30,spdef:30}},desc:'Colete de armadura: +250 de HP e +30% de Def e Sp.Def.'},
 {id:'ability_urge',name:'Ability Urge',cat:'power',craft:true,fee:260,price:400,sell:200,ab:'Au',col:'#e07a3a',use:false,stats:{pct:{atk:15,spatk:15}},desc:'+15% de Atk e +15% de Sp.Atk. Passivo: quando o portador acerta um golpe (ataque básico ou skill) num herói adversário, o alvo perde 1 quadrado de movimento no próximo turno. Acumula +1 a cada turno seguinte em que o portador continuar acertando o mesmo Pokémon (mínimo de 3 quadrados de movimento). Dura só o próximo turno e é renovado a cada acerto.'},
@@ -717,21 +732,21 @@ const DROP_ITEMS=[
 /* >>> NOVOS DROPS: vírgula na linha acima e cole aqui (veja o GUIA_ASSETS.md) */
 ];
 const RECIPES=[
-{id:'everstone',name:'Everstone',price:50,ab:'Rc',col:'#3f9a5a',result:'everstone',needs:{rat_fang:4,sharp_beak:2,grass_gem:1}},
-{id:'eject_button',name:'Eject Button',price:50,ab:'Eb',col:'#d9534f',result:'eject_button',needs:{animal_fang:3,sharp_beak:3,darkinium:2}},
-{id:'gold_teeth',name:'Gold Teeth',price:50,ab:'Gt',col:'#f2c230',result:'gold_teeth',needs:{miracle_seed:2,silver_powder:2,energy_powder:1}},
-{id:'peaceful_mint',name:'Peaceful Mint',price:50,ab:'Pm',col:'#6fd3a0',result:'peaceful_mint',needs:{animal_fang:3,grass_gem:3,sharp_beak:3}},
-{id:'amulet_coin',name:'Amulet Coin',price:50,ab:'Ac',col:'#e0b84a',result:'amulet_coin',needs:{rat_fang:5,sharp_beak:5,grass_gem:2,water_stone:2}},
-{id:'assault_vest',name:'Assault Vest',price:50,ab:'Av',col:'#7a8fa8',result:'assault_vest',needs:{smooth_rock:2,hard_stone:2,animal_fang:3,fighting_gem:1}},
-{id:'ability_urge',name:'Ability Urge',price:50,ab:'Au',col:'#e07a3a',result:'ability_urge',needs:{toxic_orb:3,black_sludge:2,darkinium:5}},
-{id:'big_pearl',name:'Big Pearl',price:50,ab:'Bp',col:'#d9c7ff',result:'big_pearl',needs:{water_gem:3,sharp_beak:5,mystic_water:1}},
-{id:'exp_share',name:'Exp. Share',price:50,ab:'Xs',col:'#e6c84a',result:'exp_share',needs:{flyinium:5,silver_wing:3,rat_fang:5}},
-{id:'rocky_helmet',name:'Rocky Helmet',price:50,ab:'Rh',col:'#b08a5a',result:'rocky_helmet',needs:{smooth_rock:3,hard_stone:3,wacan_berry:3,fighting_gem:1}},
-{id:'kings_rock',name:'King\'s Rock',price:50,ab:'Kr',col:'#e6c84a',result:'kings_rock',needs:{silver_powder:3,tanga_berry:3,water_stone:3,fighting_gem:1}},
-{id:'rule_book',name:'Rule Book',price:50,ab:'Rb',col:'#7a9ad8',result:'rule_book',needs:{green_petal:5,aguav_berry:3,animal_fang:3}},
-{id:'blue_scarf',name:'Blue Scarf',price:50,ab:'Bs',col:'#3d7fe0',result:'blue_scarf',needs:{water_gem:5,flyinium:5,poison_barb:1}},
-{id:'red_scarf',name:'Red Scarf',price:50,ab:'Rs',col:'#d9453f',result:'red_scarf',needs:{toxic_orb:5,electrium:5,punching_glove:1}},
-{id:'ring_target',name:'Ring Target',price:50,ab:'Rt',col:'#8a7ad6',result:'ring_target',needs:{animal_fang:5,magnet:5,punching_glove:2}},
+{id:'everstone',name:'Everstone',price:50,ab:'Rc',col:'#3f9a5a',result:'everstone',needs:{rat_fang:2,sharp_beak:1,grass_gem:1}},
+{id:'eject_button',name:'Eject Button',price:50,ab:'Eb',col:'#d9534f',result:'eject_button',needs:{animal_fang:1,sharp_beak:1,darkinium:1}},
+{id:'gold_teeth',name:'Gold Teeth',price:50,ab:'Gt',col:'#f2c230',result:'gold_teeth',needs:{miracle_seed:1,silver_powder:2,energy_powder:1}},
+{id:'peaceful_mint',name:'Peaceful Mint',price:50,ab:'Pm',col:'#6fd3a0',result:'peaceful_mint',needs:{animal_fang:2,grass_gem:1,sharp_beak:2}},
+{id:'amulet_coin',name:'Amulet Coin',price:50,ab:'Ac',col:'#e0b84a',result:'amulet_coin',needs:{rat_fang:2,sharp_beak:2,grass_gem:2,water_stone:1}},
+{id:'assault_vest',name:'Assault Vest',price:50,ab:'Av',col:'#7a8fa8',result:'assault_vest',needs:{smooth_rock:2,hard_stone:1,animal_fang:3,fighting_gem:1}},
+{id:'ability_urge',name:'Ability Urge',price:50,ab:'Au',col:'#e07a3a',result:'ability_urge',needs:{toxic_orb:2,black_sludge:1,darkinium:2}},
+{id:'big_pearl',name:'Big Pearl',price:50,ab:'Bp',col:'#d9c7ff',result:'big_pearl',needs:{water_gem:2,sharp_beak:3,mystic_water:1}},
+{id:'exp_share',name:'Exp. Share',price:50,ab:'Xs',col:'#e6c84a',result:'exp_share',needs:{flyinium:3,silver_wing:1,rat_fang:3}},
+{id:'rocky_helmet',name:'Rocky Helmet',price:50,ab:'Rh',col:'#b08a5a',result:'rocky_helmet',needs:{smooth_rock:3,hard_stone:2,wacan_berry:1,fighting_gem:1}},
+{id:'kings_rock',name:'King\'s Rock',price:50,ab:'Kr',col:'#e6c84a',result:'kings_rock',needs:{silver_powder:3,tanga_berry:2,water_stone:1,fighting_gem:1}},
+{id:'rule_book',name:'Rule Book',price:50,ab:'Rb',col:'#7a9ad8',result:'rule_book',needs:{green_petal:3,aguav_berry:2,animal_fang:2}},
+{id:'blue_scarf',name:'Blue Scarf',price:50,ab:'Bs',col:'#3d7fe0',result:'blue_scarf',needs:{water_gem:4,flyinium:3,poison_barb:1}},
+{id:'red_scarf',name:'Red Scarf',price:50,ab:'Rs',col:'#d9453f',result:'red_scarf',needs:{toxic_orb:4,electrium:3,punching_glove:1}},
+{id:'ring_target',name:'Ring Target',price:50,ab:'Rt',col:'#8a7ad6',result:'ring_target',needs:{animal_fang:5,magnet:3,punching_glove:1,red_onion:1}},
 /* >>> NOVAS RECEITAS: vírgula na linha acima e cole aqui */
 ];
 

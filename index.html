@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#05070a"><link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script>/* CELULAR: em telas de toque pequenas o jogo é montado com 1280 px de largura e o navegador reduz a página inteira para caber (modo deitado) */
 (function(){try{var c=matchMedia('(pointer:coarse)').matches,s=Math.min(screen.width,screen.height);if(c&&s<=820){document.documentElement.classList.add('mob');document.querySelector('meta[name=viewport]').setAttribute('content','width=1280, user-scalable=no, viewport-fit=cover')}}catch(e){}})()</script>
@@ -866,6 +867,150 @@ html.mob body{user-select:none;-webkit-user-select:none}
 #rotate{position:fixed;inset:0;z-index:200000;background:#05080f;color:#ffd27a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:700 20px/1.4 system-ui,sans-serif;text-align:center;padding:24px}
 #rotate svg{width:84px;height:84px;animation:rotp 2.2s ease-in-out infinite}@keyframes rotp{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){html.mob #rotate{display:flex}}
+
+/* corta 1px de cada lado da arte das animações nas telas de seleção (tira a linha preta do quadro do frame) */
+img.fxi,img.fxth,#pick img.fxi{object-view-box:inset(1px)}
+#fsb{position:fixed;right:6px;bottom:6px;z-index:400;width:34px;height:34px;border-radius:8px;background:rgba(10,14,20,.78);color:#ffd27a;border:1px solid #6b5a2e;font-size:20px;line-height:1;display:none;padding:0}
+.eq{cursor:help;font-weight:700;border-bottom:1px dotted #8fb3ff}   /* valor final igual ao base (buffs e debuffs se anularam): o tooltip com a fórmula continua disponível */
+
+/* item usável em recarga: cinza + número de turnos que faltam */
+.items div.cdw{position:relative}.items div.cdw img{filter:grayscale(1) brightness(.55);opacity:.8}.items div.cdw{filter:grayscale(1)}
+.items div .cdn{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;background:rgba(0,0,0,.42);border-radius:3px;pointer-events:none}
+
+/* ===== BARRA DE BATALHA (horizontal, acima do rodapé) ===== */
+#view{position:relative}
+#match #skills.bb,#skills.bb{position:absolute;left:10px;right:10px;bottom:8px;top:auto;width:auto;margin:0;z-index:18;display:flex;align-items:stretch;gap:10px;padding:7px 10px 7px;border-radius:8px;box-sizing:border-box;max-height:186px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 22%),linear-gradient(180deg,rgba(20,48,74,.96),rgba(8,20,33,.96));border:1px solid var(--bz,#c5a059);box-shadow:0 -8px 26px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.55)}
+#match #skills.bb.off,#skills.bb.off{display:none!important}
+#skills.bb::after{display:none}
+#skills.bb .bbl{flex:0 0 112px;display:flex;flex-direction:column;gap:5px;min-width:0}
+#skills.bb .bbw{font-family:'Marcellus',serif;font-size:14px;color:var(--gd,#e6c677);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#skills.bb .bbl .acs{display:flex;flex-direction:column;gap:3px}
+#skills.bb .bbl .grp{display:flex;gap:4px;flex-wrap:wrap;margin:0;padding:0;max-width:none}
+#skills.bb .bbl .pf{width:30px;height:30px}
+#skills.bb .bbl .mini{align-self:flex-start}
+#skills.bb .bt-top.bbt{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;margin:0;border:0;align-items:stretch;max-height:none;min-height:0;scrollbar-width:thin;scrollbar-color:#3a5570 transparent}
+#skills.bb .bt-top .sk0{align-self:center;padding:0 10px;color:#9fb4c8}
+#skills.bb .bt-fb{flex:0 0 250px;margin:0}
+#skills.bb .bb-div{flex:0 0 3px;align-self:stretch;border-radius:2px;background:linear-gradient(180deg,transparent,var(--bz,#c5a059) 15%,var(--bz,#c5a059) 85%,transparent)}
+#skills.bb .skbar{flex:none;margin:0;align-self:center}
+#skills.bb .bbx{position:absolute;right:4px;top:2px;width:20px;height:20px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#cfd8e3;font-size:14px;line-height:1;cursor:pointer;padding:0;z-index:5}
+#skills.bb .bbx:hover{background:#7a2a22;color:#fff}
+#skills.bb .sk.picking{outline:3px solid #ffd27a;outline-offset:2px}
+#skills.bb .bbc{position:relative;flex:0 0 132px;display:flex;flex-direction:column;gap:3px;padding:5px 6px 6px;border:2px solid #4a2a22;border-radius:7px;background:rgba(0,0,0,.34);cursor:pointer;box-sizing:border-box;overflow:hidden;color:#fff;font-size:11px}
+#skills.bb .bbc:hover{border-color:#ff9a4a}
+#skills.bb .bbc.tg{border-color:#ff5a4a;box-shadow:0 0 12px rgba(255,90,74,.65);animation:tgp 1s ease-in-out infinite}
+#skills.bb .bbc.picked{border-color:#ff3b30;box-shadow:inset 0 0 0 2px #ff3b30,0 0 14px rgba(255,59,48,.7)}
+#skills.bb .bbc.picked::before{content:'ALVO';position:absolute;left:4px;top:3px;font-size:9px;font-weight:800;color:#fff;background:#d9291f;border-radius:4px;padding:0 4px;z-index:4}
+#skills.bb .bbc.picked2{border-color:#ff9a4a;box-shadow:0 0 9px rgba(255,154,74,.55)}
+#skills.bb .bbc .pkr{position:absolute;right:3px;top:3px;display:flex;gap:2px;z-index:4}#skills.bb .bbc .pkr img{width:18px;height:18px;border-radius:50%;border:1px solid #fff;object-fit:cover}
+#skills.bb .bbc .stt{position:absolute;top:1px;right:3px;font-size:12px;z-index:3}
+#skills.bb .bbh{display:flex;align-items:center;gap:5px;min-width:0}
+#skills.bb .bbc .oi{width:38px;height:38px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+#skills.bb .bbn{min-width:0;display:flex;flex-direction:column;gap:1px}
+#skills.bb .bbn b{font-size:12px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#skills.bb .bbn small,#skills.bb .bbc .hpt{font-size:10px;color:#a9bbcf;line-height:1.1;white-space:nowrap}
+#skills.bb .bbty{display:flex;gap:3px;flex-wrap:wrap;min-height:14px}
+#skills.bb .tyb{display:inline-flex;align-items:center;gap:2px;font-size:9.5px;font-weight:800;color:#fff;background:var(--tc);border-radius:9px;padding:0 6px;line-height:14px;text-shadow:0 1px 1px rgba(0,0,0,.6)}
+#skills.bb .tyb img{width:12px;height:12px;object-fit:contain}
+#skills.bb .bbc .hpb{display:block;height:6px;border-radius:3px;background:#06080b;overflow:hidden;margin:0}#skills.bb .bbc .hpb i{display:block;height:100%}
+#skills.bb .bbit{display:flex;gap:3px}
+#skills.bb .bbit span{width:20px;height:20px;border-radius:4px;background:#0e131b;border:1px solid #39455a;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:9px;font-weight:800}
+#skills.bb .bbit img{width:100%;height:100%;object-fit:contain}
+#skills.bb .bbi{margin-top:auto;border-radius:5px;padding:3px 5px;display:flex;flex-direction:column;gap:0;line-height:1.15;text-align:center}
+#skills.bb .bbi b{font-size:11px}#skills.bb .bbi small{font-size:9.5px;opacity:.9;white-space:normal}
+#skills.bb .bbi.e-sup{background:rgba(255,210,70,.2);color:#ffe27a;border:1px solid #c9a22a}
+#skills.bb .bbi.e-nrm{background:rgba(255,255,255,.1);color:#e4ebf3;border:1px solid #5d6b7b}
+#skills.bb .bbi.e-res{background:rgba(120,150,190,.18);color:#a9c0da;border:1px solid #4d6787}
+#skills.bb .bbi.e-no{background:rgba(0,0,0,.4);color:#9aa3ad;border:1px solid #444}
+#skills.bb .bbi.nsel{background:rgba(255,255,255,.06);color:#b9c8d8;border:1px dashed #4d6078}
+#skills.bb .bbi.blk{background:rgba(0,0,0,.35);color:#c9d1da;border:1px solid #58606b}
+#skills.bb .bbc.out{border-color:#3b434d;cursor:not-allowed}
+#skills.bb .bbc.out .oi,#skills.bb .bbc.out .bbn,#skills.bb .bbc.out .bbty,#skills.bb .bbc.out .hpb,#skills.bb .bbc.out .hpt,#skills.bb .bbc.out .bbit{filter:grayscale(1);opacity:.55}
+#bbOpen{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:18;padding:7px 18px;border-radius:18px;border:1px solid var(--bz,#c5a059);background:linear-gradient(180deg,#1b3a57,#0b1a2a);color:#ffe9b0;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+#bbOpen:hover{filter:brightness(1.2)}
+/* rodapé: Bag vai para o lugar do antigo quadro de Batalha (direita); o meio fica livre por enquanto */
+#bottom #drops{margin-left:auto;flex:0 0 clamp(400px,36vw,520px)}
+
+#skills.bb{padding:6px 10px}
+#skills.bb .bbl .acs{flex-direction:row;flex-wrap:wrap}
+#skills.bb .bbl .acs .ac{flex:none;padding:1px 7px;font-size:10px}
+#skills.bb .bbl .pf{width:24px;height:24px}
+#skills.bb .bbc{flex:0 0 138px;gap:3px;padding:4px 6px 5px}
+#skills.bb .bbc .oi{width:34px;height:34px}
+#skills.bb .bbc .hpb{position:relative;height:12px;border-radius:6px}
+#skills.bb .bbc .hpb i{position:absolute;left:0;top:0;bottom:0;height:auto}
+#skills.bb .bbc .hpb .hpt{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000,0 0 2px #000}
+#skills.bb .bbit span{width:18px;height:18px}
+#skills.bb .bbi{padding:2px 4px}
+#skills.bb .bbn .bbty{min-height:0;margin-top:1px}
+
+/* sombreamento mais forte: pokémon dos jogadores, spawns e bosses (o mapa novo tem menos árvores) */
+#wld .tok .bd,#mons image,#boss image{filter:drop-shadow(0 4px 3px rgba(0,0,0,.6))}
+
+/* ---- rodapé: cartas em uma fileira, clima abaixo da 1ª carta, bag abaixo da última ---- */
+#match #bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:8px 12px;align-items:stretch}
+#match #bottom #tray{grid-column:1/3;grid-row:1;height:auto;flex:none;display:flex;flex-direction:row;gap:8px;overflow:visible;padding:0}
+#match #bottom #tray .card.mc{flex:1 1 0;min-width:0;height:78px}
+#match #bottom #wxp{position:relative;z-index:2;grid-column:1;grid-row:2;display:flex;gap:8px;align-self:start;width:calc((100% - 32px)/5);min-width:300px;box-sizing:border-box}
+#match #bottom #wxp .wxc{flex:1 1 0;min-width:0;padding:5px 8px;border-radius:6px;background:linear-gradient(180deg,#14304a,#0b1a2a);border:1px solid var(--wc,#888);color:#e9eef6;cursor:help;display:flex;flex-direction:column;gap:1px}
+#match #bottom #wxp .wxc small{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#8fa6bd}
+#match #bottom #wxp .wxc .wxn{display:flex;align-items:center;gap:5px;font-size:13px}#match #bottom #wxp .wxc .wi{font-size:18px}#match #bottom #wxp .wxc b{color:var(--wc,#fff)}
+#match #bottom #wxp .wxc em{font-style:normal;font-size:11px;color:#b9c7d8}
+#match #drops{--bs:clamp(24px,3.3vh,29px)}
+#match #bottom #drops{position:relative;z-index:2;grid-column:2;grid-row:2;justify-self:end;align-self:end;width:max-content;min-width:0;height:auto;flex:none;margin:0;padding:5px 8px 7px}
+#match #bottom{height:clamp(240px,31vh,268px)}
+
+/* ---- cabeçalho: HUD central (times, roles, kills, tempo) ---- */
+#match #hud{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0}
+#match #hud .hteam{display:flex;gap:4px}
+#match #hud .hc{position:relative;width:46px;height:38px;border-top:3px solid var(--rc,#888);background:#05090f center/cover no-repeat;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.5)}
+#match #hud .hc.dead{filter:grayscale(1) brightness(.55)}#match #hud .hc.dead::after{content:attr(data-rs);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 3px #000}
+#match #hud .hc i{position:absolute;left:50%;bottom:-4px;width:7px;height:7px;margin-left:-4px;background:var(--tc,#3f9);transform:rotate(45deg);border:1px solid #0008}
+#match #hud .hk{min-width:34px;text-align:center;font-family:'Marcellus',serif;font-size:22px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+#match #hud .hmid{display:flex;flex-direction:column;align-items:center;line-height:1.05;min-width:118px;padding:2px 10px;background:linear-gradient(180deg,#1c2a3a,#0d1823);border:1px solid var(--bz);border-radius:4px}
+#match #hud .hmid #gt{font-size:17px;color:#ffe9a8;font-variant-numeric:tabular-nums}
+#match #hud .hmid #pt{font-size:12.5px;color:#fff;margin:1px 0 0}#match #hud .hmid #ph{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+/* ---- rodapé: 5 colunas iguais às cartas; linha 2 = Clima | Chat/Log (3 colunas) | Bag ---- */
+#match #bottom{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:78px minmax(0,1fr);gap:8px}
+#match #bottom #tray{grid-column:1/6;grid-row:1;height:78px!important;align-self:start;grid-template-rows:78px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#match #bottom #tray .card.mc{flex:none;min-width:0;height:78px}
+#match #bottom #wxp,#match #bottom #chat,#match #bottom #drops{grid-row:2;position:relative;z-index:2;min-height:0;min-width:0;width:auto;height:auto;margin:0;align-self:stretch;justify-self:stretch;box-sizing:border-box;border-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 24%),var(--tbrush),linear-gradient(180deg,#14304a,#0b1a2a);border:1px solid var(--bz);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 12px 28px rgba(0,0,0,.3)}
+#match #bottom #wxp{grid-column:1;display:flex;flex-direction:column;padding:5px 7px;gap:4px;width:auto}
+#match #bottom #chat{grid-column:2/5;display:flex;flex-direction:column;padding:0;overflow:hidden}
+#match #bottom #drops{grid-column:5;padding:5px 8px 6px;overflow:hidden;display:flex;flex-direction:column}
+#match #bottom .pnh{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#c5a059;font-family:'Marcellus',serif;flex:none}
+#match #bottom #wxp .wxr{display:flex;gap:6px;flex:1;min-height:0}
+#match #bottom #wxp .wxc{flex:1 1 0;min-width:0;padding:4px 6px;border-radius:5px;background:rgba(0,0,0,.28);border:1px solid var(--wc,#888);color:#e9eef6;cursor:help;display:flex;flex-direction:column;justify-content:center;gap:1px;position:static;width:auto}
+#match #bottom #wxp .wxc small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#8fa6bd}
+#match #bottom #wxp .wxc .wxn{display:flex;align-items:center;gap:4px;font-size:13px}#match #bottom #wxp .wxc .wi{font-size:18px}#match #bottom #wxp .wxc b{color:var(--wc,#fff)}
+#match #bottom #wxp .wxc em{font-style:normal;font-size:10.5px;color:#b9c7d8}
+#match #drops{--bs:26px}
+#match #drops .bgrid{grid-template-columns:repeat(var(--bc),minmax(0,1fr))!important;grid-auto-rows:var(--bs)!important}
+/* chat / log */
+#chat .chh{flex:none;display:flex;align-items:center;justify-content:space-between;padding:3px 6px;border-bottom:1px solid rgba(197,160,89,.35);background:rgba(0,0,0,.25)}
+#chat .cht{display:flex;gap:4px}#chat .cht button{background:none;border:0;color:#8fa6bd;font:700 12px 'Alegreya Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:4px;cursor:pointer}
+#chat .cht button.on{color:#ffe9a8;background:rgba(197,160,89,.18)}#chat #lht{font-size:9px;opacity:.7;text-transform:none}
+#chat #chMax{background:none;border:1px solid rgba(197,160,89,.5);color:#ffe9a8;border-radius:4px;width:24px;height:22px;cursor:pointer;font-size:14px;line-height:1}
+#chat .chb{flex:1;min-height:0;display:flex}#chat .chp{flex:1;overflow-y:auto;padding:4px 8px;font-size:12.5px;line-height:1.35;color:#dfe8f2;min-width:0}#chat .chp[hidden]{display:none}
+#chat .cm{padding:1px 0;word-break:break-word}#chat .cm b{font-weight:800}#chat .cm.sys{color:#8fa6bd;font-style:italic}
+#chat #chForm{flex:none;display:flex;gap:4px;padding:4px 6px;border-top:1px solid rgba(197,160,89,.3);background:rgba(0,0,0,.25)}
+#chat #chForm.off{display:none}#chat #chIn{flex:1;min-width:0;background:#05090f;border:1px solid #2d4156;color:#fff;border-radius:4px;padding:4px 8px;font-size:13px}
+#chat #chForm button{background:#1d4a73;color:#fff;border:1px solid var(--bz);border-radius:4px;padding:0 12px;cursor:pointer;font-weight:700}
+#match #bottom #chat.max{position:fixed;left:12vw;right:12vw;top:9vh;bottom:9vh;z-index:80;width:auto;height:auto;grid-column:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.6),0 20px 60px #000}
+#chat.max .chp{font-size:15px}
+/* log com sprites */
+#logl .le{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:2px 0}#logl .le.g{color:#ffd27a}#logl .le.w{color:#8fa6bd;font-style:italic}
+#logl .ls{width:22px;height:22px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 1px #000)}#logl .lsk{color:#9fb4c8;font-size:11.5px}#logl .lv{color:#ff8f7a;font-weight:800}#logl .lh2{color:#7be08a;font-weight:800}#logl .lt{width:100%;text-align:center;color:#c5a059;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px;border-bottom:1px dashed rgba(197,160,89,.25)}
+
+#match #hud .hc{border-top:0;height:38px;display:flex;flex-direction:column;overflow:visible;background:none;box-shadow:none}
+#match #hud .hc .hr{display:block;height:4px;background:linear-gradient(90deg,rgba(255,255,255,.9),var(--rc) 28%,var(--rc) 72%,rgba(255,255,255,.9));text-decoration:none;border-radius:2px 2px 0 0}
+#match #hud .hc .hi{flex:1;background:#05090f center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.5)}
+#match #hud .hc.dead .hi{filter:grayscale(1) brightness(.55)}#match #hud .hc.dead::after{top:4px}
+#match #quit{display:none!important}   /* botão Sair oculto: continua existindo para o "Voltar ao menu" do MVP */
+#match #hud .hc i{background:#4a5260;border-color:#0008;opacity:.7;box-shadow:none}
+#match #hud .hc i.on{background:var(--tc);opacity:1;box-shadow:0 0 6px 2px var(--tc),0 0 2px #fff inset}
+#match #drops .skt{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}#match #drops .skt small{text-align:right}#match #drops .skt .coin{justify-self:center}
 </style>
 </head>
 <body>
@@ -905,14 +1050,19 @@ html.mob body{user-select:none;-webkit-user-select:none}
 
 <section id="match" class="screen">
   <header>
-    <div class="who"><div class="side"><s id="myDot" style="background:var(--blue)"></s><span id="myNick">Você</span></div><div class="coin" id="myCoin"></div></div>
-    <div id="turn"><span id="tn">Turno 1</span><span class="sep">·</span><span id="ph" class="act">Action Phase</span> <b id="pt">2:00</b><span class="sep">·</span>Tempo <span id="gt">00:00</span> <button class="btn ghost" id="nextTurn">Finalizar ações</button></div>
+    <div class="who"><div class="side"><s id="myDot" style="background:var(--blue)"></s><span id="myNick">Você</span></div></div>
+    <div id="turn"><span id="tn">Turno 1</span> <button class="btn ghost" id="nextTurn">Finalizar ações</button></div>
+    <div id="hud"><div class="hteam" id="hudL"></div><div class="hk" id="hkL">0</div><div class="hmid"><b id="gt">00:00</b><b id="pt">2:00</b><span id="ph" class="act">Action Phase</span></div><div class="hk" id="hkR">0</div><div class="hteam" id="hudR"></div></div>
     <div id="wxhud"></div>
-    <div style="display:flex;gap:10px;align-items:center"><div class="side">Adversário<s id="oppDot" style="background:var(--red)"></s></div><button class="btn ghost" id="testEn" title="Teste: coloca um inimigo 1 ponto ao lado do herói selecionado">Inimigo adjacente</button><button class="btn ghost" id="testLv" title="Teste: sobe 1 nível do herói selecionado (evolução e escolha de golpes)">Nível +1</button><button class="btn ghost" id="fogBtn" title="Teste: liga/desliga a fog para ver o mapa todo">Fog: ligada</button><button class="btn ghost" id="quit">Sair</button></div>
+    <div style="display:flex;gap:10px;align-items:center"><div class="side">Adversário<s id="oppDot" style="background:var(--red)"></s></div><button class="btn ghost" id="testEn" title="Teste: coloca um inimigo 1 ponto ao lado do herói selecionado">Inimigo adjacente</button><button class="btn ghost" id="testLv" title="Teste: sobe 1 nível do herói selecionado (evolução e escolha de golpes)">Nível +1</button><button class="btn ghost" id="fogBtn" title="Teste: liga/desliga a fog para ver o mapa todo">Fog: ligada</button><button class="btn ghost" id="endTest" title="Teste: encerra a partida agora (você vence) e abre a tela do MVP" style="padding:4px 9px;font-size:13px">fim</button><button class="btn ghost" id="quit">Sair</button></div>
   </header>
-  <div id="view"><div id="world"><svg id="map" role="img" aria-label="Mapa da partida"></svg></div><div id="vig"></div><div id="frags"></div><div id="rpanel"></div><div id="fragsTab" title="Frags (KDA)">❯</div><div id="feed"></div><div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zlog" aria-label="Registro" title="Mostrar/ocultar registro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div></div>
-  <div id="shop"></div><div id="log"><div class="lh"><span id="lht">Prévia das ações</span></div><div id="logl"></div></div>
-  <div id="bottom"><div class="fxbg"><i></i><i></i><i></i><i></i></div><div id="tray"></div><div id="drops"></div><div id="skills"></div></div>
+  <div id="view"><div id="world"><svg id="map" role="img" aria-label="Mapa da partida"></svg></div><div id="vig"></div><div id="frags"></div><div id="rpanel"></div><div id="fragsTab" title="Frags (KDA)">❯</div><div id="feed"></div><div id="skills" class="bb off"></div><button id="bbOpen" type="button" style="display:none">⚔ Skills</button><div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button></div></div>
+  <div id="shop"></div>
+  <div id="bottom"><div class="fxbg"><i></i><i></i><i></i><i></i></div><div id="tray"></div><div id="wxp"><div class="pnh">Clima</div><div class="wxr"></div></div>
+    <div id="chat"><div class="chh"><div class="cht"><button type="button" data-t="chat" class="on">Chat</button><button type="button" data-t="log">Log <small id="lht"></small></button></div><button type="button" id="chMax" title="Ampliar">⤢</button></div>
+      <div class="chb"><div id="chatl" class="chp"></div><div id="logl" class="chp" hidden></div></div>
+      <form id="chForm" autocomplete="off"><input id="chIn" maxlength="240" placeholder="Digite uma mensagem..."><button type="submit">Enviar</button></form></div>
+    <div id="drops"></div></div>
 </section>
 <div id="wiki" role="dialog" aria-label="Wiki"><div class="wbox"><div class="wh"><b>Wiki</b><span class="wtabs"><button data-w="items" class="on">Itens</button><button data-w="mons">Pokémon</button></span><button class="btn ghost" id="wikix">Fechar</button></div><div class="wbody" id="wbody"></div></div></div>
 <div id="rotate"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd27a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 19h2"/></svg><div>Gire o celular para o modo horizontal<br><small style="font-weight:400;opacity:.8">O jogo foi feito para tela deitada</small></div></div><div id="bntip"></div><div id="tip"></div><div id="pick"></div><div id="itip"></div><div id="imenu"></div><div id="toast"></div><div id="phb"></div><div id="deck"></div><div id="stip"></div>
@@ -925,6 +1075,7 @@ html.mob body{user-select:none;-webkit-user-select:none}
 <script src="game.js"></script>
 <script src="sprites.js"></script>
 <script src="net.js"></script>
+<script src="mvp.js"></script>
 <div id="wheelov"><div class="wh-box"><div class="wh-title">Sorteio dos lados</div><div class="wh-row"><div class="wh-nick" id="whL"></div><div class="wh-wrap"><div class="wh-ptr"></div><div id="whrot"><svg id="wheel" viewBox="-110 -110 220 220"></svg></div></div><div class="wh-nick" id="whR"></div></div><div id="whmsg"></div></div></div>
 </body>
 </html>
